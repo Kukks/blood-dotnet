@@ -1,0 +1,33 @@
+namespace parser_cov
+
+pub bundle parser_cov.Default = { std.sys.Host, std.tasks.PoolTasks }
+
+pub enum Choice {
+    One { value: i32 }
+    Two
+}
+
+pub fn accept(f: [i32] -> i32) -> i32 {
+    f([1, 2])
+}
+
+pub fn main() -> i32 {
+    let label = "  a  "
+        .trim()
+        .clone()
+    let anon = .{ value: 1 }
+    let shaped = Choice.One { value: 2 }
+    let metadata = std.meta.Literal.U8 { value: 3 }
+    let holder = std.sync.Mutex.with<
+        i32,
+        (i32, Option<i32>),
+    >(1) { mut v =>
+        (v, .Some(v))
+    }
+    let assert Choice.One { value } = shaped
+    if (shaped is Choice.One { value }) {
+        let nested = holder.0.0
+        return nested + value + anon.value + metadata.value
+    }
+    0
+}

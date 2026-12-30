@@ -1,0 +1,21 @@
+namespace checked_flow
+
+pub enum Packet { Blank, Value { amount: i32 } }
+
+priv fn accumulate(mut total: i32, packet: Packet) {
+    match packet {
+        .Value { amount } => { total += amount }
+        .Blank => ()
+    }
+}
+
+pub fn main() -> u8 {
+    let n: i32 = 0
+    let total: i32 = 0
+    while n < 6 {
+        n += 1
+        accumulate(mut total, .Value { amount: n })
+    }
+    accumulate(mut total, .Blank)
+    if total * 2 == 42 { 0 } else { 1 }
+}

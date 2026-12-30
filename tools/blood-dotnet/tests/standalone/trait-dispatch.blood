@@ -1,0 +1,50 @@
+namespace dispatch
+
+priv trait Measure {
+    fn size(value: Self) -> u64
+}
+
+priv struct Batch<T> {
+    priv items: Vec<T>
+}
+
+impl Measure for u64 {
+    fn size(value: Self) -> u64 { value }
+}
+
+impl<T: std.Storable> Measure for Vec<T> {
+    fn size(value: Self) -> u64 { value.len() }
+}
+
+impl<T: Measure> Measure for Option<T> {
+    fn size(value: Self) -> u64 {
+        if value is .Some(item) { return Measure.size(item) }
+        0
+    }
+}
+
+impl<T: std.Storable> Measure for Batch<T> {
+    fn size(value: Self) -> u64 { twice(Measure.size(value.items)) }
+}
+
+priv fn twice(n: u64) -> u64 { n * 2 }
+
+priv fn from_generic(n: u64) -> u64 { n }
+
+priv fn count<T: Measure>(input: T) -> u64 {
+    from_generic(Measure.size(input))
+}
+
+pub fn main() -> i32 {
+    let items: Vec<i32> = [2, 3]
+    let names: Vec<str> = ["one"]
+    let some: Option<u64> = .Some(17)
+    let empty: Option<u64> = .None
+    assert Measure.size(items) == 2
+    assert count(names) == 1
+    assert count(some) == 17
+    assert Measure.size(empty) == 0
+    let batch: Batch<i32> = Batch { items: move items }
+    assert Measure.size(batch) == 4
+    0
+}

@@ -1,0 +1,21 @@
+namespace array_value_types
+
+priv fn next(mut calls: u64) -> u64 {
+    calls += 1
+    calls
+}
+
+pub fn main() -> i32 {
+    let calls: u64 = 0
+    let repeated = [next(mut calls); 3]
+    assert calls == 1 && repeated[0] == 1 && repeated[2] == 1
+    let pairs: [(str, str); 2] = [("alpha", "beta"), ("gamma", "delta")]
+    let (first_key, first_value) = pairs[0]
+    assert first_key == "alpha" && first_value == "beta"
+    let (second_key, second_value) = pairs[1]
+    assert second_key == "gamma" && second_value == "delta"
+
+    let flags: [bool; 2] = [true, false]
+    assert flags[0] && !flags[1]
+    0
+}

@@ -1,0 +1,13 @@
+namespace closureloopcapture
+
+pub fn main() -> i32 {
+    let total: u64 = 0
+    let i: u64 = 0
+    while i < 3 {
+        let batch: Set<i64> = [1, 2]
+        batch.for_each({ x: i64 => total += x.to_u64() })
+        i += 1
+    }
+    assert total == 9
+    0
+}

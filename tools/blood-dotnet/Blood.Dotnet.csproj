@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>blood-dotnet</AssemblyName>
+    <Version>0.2.0</Version>
+    <Description>Experimental Blood compiler emitting managed .NET assemblies directly from Blood.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RootNamespace>Blood.Dotnet</RootNamespace>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>blood-dotnet</ToolCommandName>
+    <DefaultItemExcludes>$(DefaultItemExcludes);runtime/**;bin/**;obj/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="tests/**" />
+    <Compile Remove="ManagedCompiler*.cs;Parser.cs;Lexer.cs;Ast.cs;PackageResolver.cs" />
+    <None Update="README.md" Pack="true" PackagePath="/" />
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+    <ProjectReference Include="runtime/Blood.Runtime.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="tests/checked/*.blood">
+      <LogicalName>tests/checked/%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>

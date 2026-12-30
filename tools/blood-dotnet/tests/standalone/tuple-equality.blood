@@ -1,0 +1,13 @@
+namespace tupleequality
+
+priv fn pair() -> (u64, u64) {
+    (9, 10)
+}
+
+pub fn main() -> i32 {
+    assert pair() == (9, 10)
+    assert pair() != (9, 11)
+    let (a, b) = pair()
+    assert (a, b) == pair()
+    0
+}

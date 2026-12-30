@@ -1,0 +1,21 @@
+namespace orbindings
+
+enum Choice {
+    Left { value: i32 }
+    Right { value: i32 }
+    Empty
+}
+
+fn doubled(choice: Choice) -> i32 {
+    match choice {
+        .Left { value } | .Right { value } => value * 2,
+        .Empty => 0,
+    }
+}
+
+pub fn main() -> i32 {
+    assert doubled(.Left { value: 7 }) == 14
+    assert doubled(.Right { value: 9 }) == 18
+    assert doubled(.Empty) == 0
+    0
+}

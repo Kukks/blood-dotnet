@@ -1,0 +1,41 @@
+namespace spare
+
+pub fn main() -> i32 {
+    let raw = b"\x00\xff\x80"
+    assert raw.len == 3 && raw[0] == 0u8 && raw[1] == 255u8 && raw[2] == 128u8
+
+    let out = std.bytes.Bytes.new()
+    out.push_str("pre:")
+    let added: u64 = out.write_spare(16, { mut w: std.bytes.SpareWriter =>
+        w.push('a')
+        w.push_bytes(b"bc")
+        w.fill('x', 2)
+    })
+    assert added == 5
+    assert out.to_str() == "pre:abcxx"
+
+    let trailer: u64 = out.write_spare(12, { mut w: std.bytes.SpareWriter =>
+        assert w.written_len() == 0
+        assert w.total_len() == 9
+        assert w.remaining() == 12
+        assert w.capacity() == 12
+        w.push_bytes(b"ab")
+        w.copy_within(2, 4)
+        assert w.last_byte() == 'b'
+        assert w.byte_at(9) == 'a'
+        w.push('!')
+        assert w.written() == b"ababab!"
+        assert w.history().len == 16
+    })
+    assert trailer == 7
+    assert out.to_str() == "pre:abcxxababab!"
+
+    let quoted: u64 = out.write_spare(8, { mut w =>
+        w.push_bytes(b"123")
+    })
+    assert quoted == 3
+    assert out.to_str().ends_with("123")
+
+    System.Console.WriteLine("spare ok")
+    0
+}

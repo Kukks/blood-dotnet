@@ -1,0 +1,7 @@
+namespace mf
+
+pub fn main() -> i32 {
+    assert triple(4) == 12
+    System.Console.WriteLine("multifile ok")
+    0
+}

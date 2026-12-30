@@ -1,0 +1,52 @@
+namespace eh
+
+pub fn main() -> i32 {
+    let stage = 0
+    let finallyCount = 0
+    try {
+        stage = 1
+        System.Int32.Parse("not-a-number")
+        stage = 2
+    } catch e {
+        stage = 3
+        System.Console.WriteLine(e.Message)
+    } finally {
+        finallyCount += 1
+        System.Console.WriteLine("finally-1")
+    }
+    assert stage == 3
+    assert finallyCount == 1
+
+    let caught = 0
+    try {
+        fail "boom"
+    } catch err {
+        caught = 1
+        assert err.Message == "boom"
+    } finally {
+        finallyCount += 1
+    }
+    assert caught == 1
+    assert finallyCount == 2
+
+    let value = try {
+        System.Int32.Parse("42")
+    } catch e {
+        0
+    } finally {
+        finallyCount += 1
+    }
+    assert value == 42
+    assert finallyCount == 3
+
+    try {
+        System.Int32.Parse("oops")
+    } catch e {
+        System.Console.WriteLine("outer catch")
+    } finally {
+        System.Console.WriteLine("outer finally")
+    }
+
+    System.Console.WriteLine("eh ok")
+    0
+}

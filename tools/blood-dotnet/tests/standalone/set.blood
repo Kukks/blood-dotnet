@@ -1,0 +1,53 @@
+namespace setdemo
+
+pub fn main() -> i32 {
+    let empty: std.Set<u64> = std.Set.new<u64>()
+    assert empty.is_empty()
+    assert empty.len() == 0
+    assert empty.capacity() == 0
+    empty.reserve(8)
+    assert empty.capacity() >= 8
+
+    let numbers: Set<i64> = Set.with_capacity<i64>(4)
+    assert numbers.insert(3)
+    assert numbers.insert(1)
+    assert numbers.insert(2)
+    assert !numbers.insert(1)
+    assert numbers.len() == 3
+    assert numbers.contains(2)
+    assert !numbers.contains(9)
+
+    let ordered = numbers.items()
+    assert ordered.len() == 3
+    assert ordered[0] == 3 && ordered[1] == 1 && ordered[2] == 2
+    let slice = numbers.items_view()
+    assert slice.len == 3 && slice[0] == 3
+
+    let words: Set<str> = ["alpha", "beta", "alpha"]
+    assert words.len() == 2
+    assert words.contains("alpha") && words.contains("beta")
+
+    let residues: Set<u64> = [n % 3 for n in 0..9]
+    assert residues.len() == 3
+    assert residues.contains(0) && residues.contains(1) && residues.contains(2)
+    let same_residues: Set<u64> = [2, 0, 1, 2]
+    assert residues == same_residues
+
+    assert numbers.remove(1)
+    assert !numbers.remove(1)
+    assert numbers.len() == 2
+    assert numbers.shift_remove(3)
+    assert numbers.items() == [2]
+    numbers.clear()
+    assert numbers.is_empty()
+
+    let extra: Set<i64> = [4, 5, 6]
+    let seen = Vec.new<i64>()
+    extra.for_each({ x: i64 => seen.push(x) })
+    assert seen.len() == 3 && seen[0] == 4
+    extra.retain({ x: i64 => x % 2 == 0 })
+    assert extra.len() == 2 && extra.contains(4) && extra.contains(6)
+
+    System.Console.WriteLine("set ok")
+    0
+}

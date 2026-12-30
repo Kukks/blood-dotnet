@@ -1,0 +1,18 @@
+namespace usenatlib
+
+pub fn main() -> i32 {
+    assert NatLib.Util.Triple(7) == 21
+    assert NatLib.Util.Shout("hi") == "HI!"
+    assert NatLib.Util.SumTo(10) == 55
+
+    let c = NatLib.Counter.new(5)
+    c.Add(4)
+    assert c.Value == 9
+
+    let p = NatLib.Pt.new(3, 4)
+    assert p.X == 3
+    assert p.Y == 4
+
+    System.Console.WriteLine("external library ok")
+    0
+}

@@ -1,0 +1,104 @@
+namespace stdbytes
+
+priv fn parse_f64_or_none(bytes: [u8]) -> Option<f64> {
+    let value = std.num.parse_f64_bytes(bytes) ?? return .None
+    .Some(value)
+}
+
+pub fn main() -> i32 {
+    let b = std.bytes.Bytes.new()
+    assert b.len() == 0u64 && b.is_empty()
+    b.push_byte(65u8)
+    b.push_bytes([66u8, 67u8])
+    b.push_str(" blood")
+    b.push_str_range("hello", 1u64, 3u64)
+    assert b.len() == 12u64
+    assert b.to_str() == "ABC bloodell"
+    assert b.byte(0u64) == 65u8
+
+    b.set(0u64, 97u8)
+    assert b.to_str() == "aBC bloodell"
+    assert b.view_range(4u64, 9u64).len() == 5
+    b.truncate(3u64)
+    assert b.to_str() == "aBC"
+    b.resize(5u64, 33u8)
+    assert b.to_str() == "aBC!!"
+
+    let v = b.into_vec()
+    assert v.len() == 5
+    let c = std.bytes.Bytes.from_vec(v)
+    assert c.to_str() == "aBC!!"
+    assert System.Text.Encoding.UTF8.GetString(c.view_of()) == "aBC!!"
+    assert System.Text.Encoding.UTF8.WebName == "utf-8"
+    assert System.StringComparer.OrdinalIgnoreCase.Equals("ABC", "abc")
+    assert System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToUpper("blood") == "BLOOD"
+    assert System.Convert.ToHexString(c.view_of()) == "6142432121"
+    let capacity = std.bytes.Bytes.with_capacity(8u64)
+    assert capacity.cap() >= 8u64
+
+    let d = std.bytes.Bytes.new()
+    d.push_u16_le(0x4241u16)
+    d.push_u16_be(0x4344u16)
+    assert d.byte(0u64) == 65u8 && d.byte(1u64) == 66u8
+    assert d.byte(2u64) == 67u8 && d.byte(3u64) == 68u8
+    d.put_u16_le(0u64, 0x5a59u16)
+    assert d.byte(0u64) == 89u8 && d.byte(1u64) == 90u8
+
+    let e = std.bytes.Bytes.zeroed(3u64)
+    assert e.len() == 3u64 && e.byte(2u64) == 0u8
+
+    let f = std.bytes.Bytes.new()
+    f.push_str("abcdef")
+    f.copy_within(1u64, 0u64, 4u64)
+    assert f.to_str() == "aabcdf"
+    f.consume(2u64)
+    assert f.to_str() == "bcdf"
+    f.zeroize()
+    assert f.byte(0u64) == 0u8 && f.byte(3u64) == 0u8
+
+    let filled: Vec<u8> = Vec.filled(3u64, 7u8)
+    assert filled.len() == 3u64 && filled[1] == 7u8
+    filled.resize_u8(5u64, 9u8)
+    assert filled.len() == 5u64 && filled[4] == 9u8
+    filled.resize(2u64, 0u8)
+    assert filled.len() == 2u64 && filled[1] == 7u8
+    filled.truncate(1u64)
+    assert filled.len() == 1u64 && filled.view_range(0u64, 1u64) == b"\x07"
+    assert b"\x07" == filled.view_range(0u64, 1u64)
+    assert filled.view_range(0u64, 1u64) != b"\x08"
+    assert (std.num.parse_f64_bytes(b"1.5") ?? 0.0f64) == 1.5f64
+    assert (std.num.parse_f64_bytes(b"bad") ?? 7.5f64) == 7.5f64
+    assert (std.bytes.to_str(b"\xff") ?? "fallback") == "fallback"
+    assert parse_f64_or_none(b"2.5").is_some()
+    assert parse_f64_or_none(b"bad").is_none()
+
+    assert std.bytes.eq(b"abc", b"abc") && !std.bytes.eq(b"abc", b"abd")
+    assert std.bytes.starts_with(b"abcdef", b"abc")
+    assert std.bytes.ends_with(b"abcdef", b"def")
+    assert std.bytes.is_ascii(b"hello") && !std.bytes.is_ascii(b"h\xff")
+    assert std.bytes.count_byte(b"ababa", 'a') == 3u64
+    assert std.bytes.common_prefix_len(b"abcdef", b"abcxyz") == 3u64
+    assert std.bytes.find(b"hello world", 0u64, 11u64, b"world") == 6u64
+    assert std.bytes.find(b"abc", 0u64, 3u64, b"z") == 3u64
+    assert std.bytes.to_str(b"ok") == "ok"
+    match std.bytes.rfind_byte(b"ababa", 'a') {
+        .Some(at) => assert at == 4u64,
+        .None => assert false,
+    }
+    match std.bytes.cmp(b"abc", b"abd") {
+        .Less => {},
+        _ => assert false,
+    }
+
+    let packet: Vec<u8> = Vec.filled(16u64, 0u8)
+    std.bytes.store_u32_le(packet, 0u64, 0x11223344u32)
+    assert packet[0] == 0x44u8 && packet[3] == 0x11u8
+    std.bytes.store_u16_le_slice(packet, 4u64, 0xa1b2u16)
+    assert packet[4] == 0xb2u8 && packet[5] == 0xa1u8
+    assert std.bytes.load_u32_le(packet.view_range(0u64, 4u64), 0u64) == 0x11223344u32
+    assert std.bytes.load_u16_le(packet.view_range(4u64, 6u64), 0u64) == 0xa1b2u16
+    assert std.bytes.load_u16_be(b"\xa1\xb2", 0u64) == 0xa1b2u16
+
+    System.Console.WriteLine("std bytes ok")
+    0
+}

@@ -1,0 +1,39 @@
+namespace tagged
+
+struct Text {
+    value: str
+}
+
+@interpolator
+fn Text.begin(holes: u64, static_bytes: u64) -> Text {
+    Text { value: "${holes}/${static_bytes}:" }
+}
+
+fn Text.lit(mut b: Text, s: str) {
+    b.value = b.value + s
+}
+
+fn Text.val(mut b: Text, v: i64) {
+    b.value = b.value + "${v}"
+}
+
+fn Text.finish(move b: Text) -> str {
+    b.value
+}
+
+pub fn main() -> i32 {
+    let n: i64 = 7
+    let one = Text"value=${n}!"
+    assert one == "1/7:value=7!"
+
+    let plain = Text"hello"
+    assert plain == "0/5:hello"
+
+    let left: i64 = 2
+    let right: i64 = 5
+    let adjacent = Text"${left}${right}"
+    assert adjacent == "2/0:25"
+
+    System.Console.WriteLine("tagged string ok")
+    0
+}

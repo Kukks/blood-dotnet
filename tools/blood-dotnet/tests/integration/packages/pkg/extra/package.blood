@@ -1,0 +1,7 @@
+Package {
+    name: "extra"
+    src: "."
+    deps: [
+        Dep { name: "mathx" }
+    ]
+}

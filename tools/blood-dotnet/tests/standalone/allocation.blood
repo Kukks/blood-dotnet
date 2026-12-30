@@ -1,0 +1,31 @@
+namespace allocation
+
+pub fn main() -> i32 {
+    let c0 = std.perf.heap_allocs()
+    let b0 = std.perf.heap_bytes()
+    let fixed = [42u32; 64]
+    assert fixed[63] == 42
+    assert std.perf.heap_allocs() == c0
+    let v = Vec.with_capacity<u32>(2)
+    assert std.perf.heap_allocs() - c0 == 1
+    assert std.perf.heap_bytes() - b0 == 8
+    v.push(17)
+    v.push(19)
+    let view = v.view_of()
+    assert view[1] == 19
+    assert std.perf.heap_allocs() - c0 == 1
+    v.push(23)
+    assert std.perf.heap_allocs() - c0 == 2
+    assert std.perf.heap_bytes() - b0 == 8 + v.cap() * 4
+    v.clear()
+    v.resize(3, 0)
+    assert std.perf.heap_allocs() - c0 == 2
+    let bytes = Vec.filled<u8>(1024, 0)
+    let c1 = std.perf.heap_allocs()
+    let b1 = std.perf.heap_bytes()
+    assert c1 == c0 + 3
+    bytes.push_byte(1)
+    assert std.perf.heap_allocs() == c1 + 1
+    assert std.perf.heap_bytes() == b1 + bytes.cap()
+    0
+}

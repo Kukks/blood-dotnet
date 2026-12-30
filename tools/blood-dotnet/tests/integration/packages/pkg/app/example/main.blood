@@ -1,0 +1,6 @@
+namespace pkgapp.example
+
+pub fn main() -> u8 {
+    System.Console.WriteLine("nested package")
+    0
+}

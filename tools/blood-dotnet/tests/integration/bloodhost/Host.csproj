@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="libmath">
+      <HintPath>__LIBMATH__</HintPath>
+    </Reference>
+    <Reference Include="Blood.Runtime">
+      <HintPath>__RUNTIME__</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

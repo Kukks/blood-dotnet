@@ -1,0 +1,45 @@
+namespace stdfs
+
+pub fn main() -> i32 {
+    let guid = System.Guid.NewGuid()
+    let base = System.IO.Path.Combine(
+        System.IO.Path.GetTempPath(),
+        "blood-dotnet-stdfs-" + guid.ToString("N"),
+    )
+    std.sys.Fs.make_dir_all(base)?
+    assert std.sys.Fs.exists(base)
+
+    let nested = System.IO.Path.Combine(base, "nested")
+    std.sys.Fs.create_dir(nested)?
+    let raw_file = System.IO.Path.Combine(nested, "data.bin")
+    std.sys.Fs.write(raw_file, std.bytes.of_str("hello"))?
+    assert std.sys.Fs.read(raw_file)?.len() == 5u64
+
+    let gathered = std.bytes.Bytes.new()
+    std.sys.Fs.read_into(raw_file, gathered)?
+    assert gathered.to_str() == "hello"
+
+    let text_file = System.IO.Path.Combine(base, "data.txt")
+    std.sys.Fs.write_text(text_file, "line one\nline two")?
+    assert std.sys.Fs.read_text(text_file) == "line one\nline two"
+
+    let copied = System.IO.Path.Combine(base, "copy.bin")
+    assert std.sys.Fs.copy_file(raw_file, copied)? == 5u64
+    assert std.sys.Fs.read(copied)?.len() == 5u64
+
+    let moved = System.IO.Path.Combine(base, "moved.bin")
+    std.sys.Fs.rename(copied, moved)?
+    assert std.sys.Fs.exists(moved) && !std.sys.Fs.exists(copied)
+    std.sys.Fs.write_atomic(moved, [1u8, 2u8, 3u8])?
+    assert std.sys.Fs.read(moved)?.len() == 3u64
+
+    std.sys.Fs.remove(moved)?
+    std.sys.Fs.remove(raw_file)?
+    std.sys.Fs.remove(text_file)?
+    std.sys.Fs.remove(nested)?
+    std.sys.Fs.remove(base)?
+    assert !std.sys.Fs.exists(base)
+
+    System.Console.WriteLine("std fs ok")
+    0
+}

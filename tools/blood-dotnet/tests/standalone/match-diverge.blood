@@ -1,0 +1,20 @@
+namespace matchdiverge
+
+enum Event {
+    Ready(i32, i32)
+    Other
+}
+
+priv fn extract(event: Event) -> (i32, i32) {
+    let (left, right) = match event {
+        .Ready(left, right) => (left, right),
+        .Other => { fail "other event" },
+    }
+    (left, right)
+}
+
+pub fn main() -> i32 {
+    let (left, right) = extract(.Ready(7, 9))
+    assert left == 7 && right == 9
+    0
+}

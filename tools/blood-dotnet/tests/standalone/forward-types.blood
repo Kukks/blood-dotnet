@@ -1,0 +1,19 @@
+namespace forward_types
+
+struct Holder {
+    later: Later
+}
+
+enum Later {
+    Empty
+    One(i32)
+}
+
+pub fn main() -> i32 {
+    let holder = Holder { later: .One(5) }
+    match holder.later {
+        Later.Empty => fail "empty",
+        Later.One(value) => assert value == 5,
+    }
+    0
+}

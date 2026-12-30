@@ -1,0 +1,169 @@
+namespace blood.drive
+
+pub const DOTNET_FRONTEND_FLAG: str = "--internal-dotnet-frontend"
+
+priv fn dotnet_fields(fields: Vec<compiler.BirField>, mut out: Vec<u8>) {
+    bind.Pack.pack(fields.len(), mut out.items)
+    for field in fields {
+        bind.Pack.pack(field.name, mut out.items)
+        bind.Pack.pack(field.ty, mut out.items)
+        bind.Pack.pack(field.private, mut out.items)
+    }
+}
+
+priv fn dotnet_module(m: compiler.BirModule, names: Vec<str>) -> Vec<u8> {
+    let out: Vec<u8> = []
+    bind.Pack.pack("blood.dotnet.1", mut out.items)
+    bind.Pack.pack(compiler.WIRE_VERSION, mut out.items)
+    bind.Pack.pack(m.entry, mut out.items)
+    bind.Pack.pack(m.names, mut out.items)
+    bind.Pack.pack(m.types.len(), mut out.items)
+    for t in m.types { bind.Pack.pack(blood_core.packed(t), mut out.items) }
+    bind.Pack.pack(m.structs.len(), mut out.items)
+    for s in m.structs {
+        bind.Pack.pack(s.def, mut out.items)
+        dotnet_fields(s.fields, mut out)
+    }
+    bind.Pack.pack(m.enums.len(), mut out.items)
+    for e in m.enums {
+        bind.Pack.pack(e.def, mut out.items)
+        bind.Pack.pack(e.variants.len(), mut out.items)
+        for v in e.variants {
+            bind.Pack.pack(v.name, mut out.items)
+            dotnet_fields(v.fields, mut out)
+        }
+    }
+    bind.Pack.pack(m.baked.len(), mut out.items)
+    for c in m.baked { bind.Pack.pack(blood_core.packed(c), mut out.items) }
+    bind.Pack.pack(m.consts.len(), mut out.items)
+    for c in m.consts {
+        bind.Pack.pack(c.def, mut out.items)
+        bind.Pack.pack(c.ty, mut out.items)
+        bind.Pack.pack(c.value, mut out.items)
+    }
+    bind.Pack.pack(m.functions.len(), mut out.items)
+    for row in m.functions {
+        let f = row.function
+        bind.Pack.pack(row.def, mut out.items)
+        if row.def == m.entry && f.params.len() == names.len() {
+            let params = f.params.clone()
+            for i in 0..params.len() { params[i].name = names[i].clone() }
+            bind.Pack.pack(params, mut out.items)
+        } else {
+            bind.Pack.pack(f.params, mut out.items)
+        }
+        bind.Pack.pack(f.return_type, mut out.items)
+        bind.Pack.pack(f.fails is .Some, mut out.items)
+        bind.Pack.pack([s.ty for s in f.slots], mut out.items)
+        bind.Pack.pack(f.reg_types, mut out.items)
+        bind.Pack.pack(f.blocks.len(), mut out.items)
+        for block in f.blocks {
+            bind.Pack.pack(block.id, mut out.items)
+            bind.Pack.pack(block.insts.len(), mut out.items)
+            for inst in block.insts {
+                bind.Pack.pack(compiler.bir_op_name(inst.op), mut out.items)
+                bind.Pack.pack(blood_core.packed(inst.op), mut out.items)
+            }
+            bind.Pack.pack(blood_core.packed(block.term), mut out.items)
+        }
+    }
+    out
+}
+
+priv fn dotnet_prepare(args: Vec<str>) -> blood.diag.Rendered needs { std.os.Libc, std.sys.Fs, std.sys.Process } {
+    let fmt = blood.diag.RenderFormat.Compact
+    if args.len() != 3 { return cli_usage_refusal("usage: blood-frontend ENTRY SOURCE_OR_DASH OUTPUT", fmt) }
+    let entry = args[0].clone()
+    let inject: Option<Qv2Injection> = if args[1] == "-" { .None } else {
+        let source = try { std.sys.Fs.read_text(args[1])? } catch {
+            std.sys.IoError { .. } => return cli_usage_refusal("cannot read ${args[1]}", fmt)
+            std.Malformed { at } => return cli_usage_refusal("invalid UTF-8 at $at", fmt)
+        }
+        if entry == "" { entry = "${blood.parse_leading_namespace(source) ?? "script"}.main" }
+        let pkg = blood.PkgMeta {
+            id: blood.PackageId.of_root("dotnet_input")
+            trust: .User, allow_ffi: false, is_root: true, is_external: false
+            caps: blood.drive_core.pkg_derived_caps(), test_caps: 0u32, root: "dotnet_input", entry: entry.clone(), deps: []
+        }
+        .Some(Qv2Injection { path: "dotnet_input/main.blood", batch: "dotnet_input", text: source, pkg })
+    }
+    let (db, explicit) = cli_default_db()
+    let inv = try { parse_args(["build", entry.clone()], db, fmt)? } catch {
+        err => return cli_usage_refusal(render_cli_error(err), fmt)
+    }
+    inv.db_explicit = explicit
+    let disk = blood.drive_core.system_disk()
+    let opened = cli_resolve_invocation_db_leased(mut disk, inv, .ReadWrite, .Require, .EmitStderr)
+    let (resolved, lease) = match move opened {
+        .Ok(pair) => move pair
+        .Err(refusal) => return refusal
+    }
+    defer release_cli_store_lease(move lease)
+    inv.db = resolved.db
+    let identity = match resolve_cli_identity(inv, identity_route(inv, false), .None, resolved.identity_access) {
+        .Ok(v) => v
+        .Err(refusal) => return refusal
+    }
+    let prof = blood.drive_core.RunProfile.off()
+    let read = try {
+        let (lib, root) = qv2_library(mut disk, inv, identity.image, mut prof)?
+        let roots = Qv2Roots.Entry { name: entry.clone(), verb: "build" }
+        match qv2_b2b_prepare_at(inv, root, mut lib, identity, inv.cmd, roots, inject, [], mut prof)? {
+            .Ok(value) => value
+            .Err(error) => return error
+        }
+    } catch {
+        CheckoutRootMismatch { text, .. } => return cli_usage_refusal(text, fmt)
+        blood.drive_core.BackingRefused { dir, .. } => return qv2_b2b_host_fault("$dir: backing refused", fmt)
+        blood.drive_core.IoFailed { path, code } => return qv2_b2b_host_fault(blood.drive_core.io_code_text(path, code), fmt)
+    }
+    defer read.cs.close()
+    if !read.cs.is_clean() { return qv2_b2b_verdict(mut read, fmt, "build") }
+    if read.roots.len() != 1 { return cli_usage_refusal("expected one entry for $entry", fmt) }
+    let .Member(id) = read.roots[0].product.subject else { return cli_usage_refusal("expected a member entry", fmt) }
+    let (member, _) = try { qv2_decode_session_member(mut read.cs, id)? } catch { err => return qv2_host_refused(err, fmt, 1u8) }
+    let names = member.sidecar.op_params.get_cloned(0) ?? []
+    let prog = try { read.cs.closed(read.roots[0].product)? } catch { f => return qv2_b2b_qfault(f, fmt) }
+    let .Main { entry_unit, .. } = prog.entry else { return cli_usage_refusal("expected a function entry", fmt) }
+    let linked = try {
+        blood.emit.link_checked_bir(prog, entry_unit, .Library)?
+    } catch {
+        compiler.InvalidBir { rule } => return qv2_b2b_host_fault("invalid BIR: rule ${compiler.rule_code(rule)}", fmt)
+        std.Malformed { at } => return qv2_b2b_host_fault("malformed BIR at $at", fmt)
+        compiler.BodyGap { reason } => return qv2_b2b_host_fault(reason, fmt)
+        blood.link.RtMissing { names, .. } => return qv2_b2b_host_fault("missing runtime: ${std.text.join(names, ", ")}", fmt)
+        blood.Unsupported { rule, .. } => return qv2_b2b_host_fault("link rule $rule", fmt)
+    }
+    let bytes = dotnet_module(linked.wire.module, names)
+    try { std.sys.Fs.write_atomic(args[2], bytes.view_of())? } catch {
+        std.sys.IoError { path, .. } => return qv2_b2b_host_fault("cannot write $path", fmt)
+    }
+    blood.diag.Rendered { code: 0u8, text: "" }
+}
+
+fn dotnet_run(args: Vec<str>) -> u8 {
+    provide { std.sys.SystemEnv, std.sys.SystemFs, std.sys.SystemProcess, std.os.Libc } {
+        let result = dotnet_prepare(args)
+        if result.text != "" {
+            try { std.os.eprint(result.text)? } catch { std.os.Errno { .. } => return 2u8 }
+        }
+        result.code
+    }
+}
+
+pub fn dotnet_main() -> u8 {
+    provide { std.sys.SystemEnv } {
+        let args = std.os.args()
+        if args.len() > 0 && args[0] == DOTNET_FRONTEND_FLAG {
+            let rest: Vec<str> = Vec.with_capacity(args.len() - 1)
+            for arg in args[1..args.len()] { rest.push(arg.clone()) }
+            dotnet_run(rest)
+        } else {
+            dotnet_run(args)
+        }
+    }
+}
+
+pub fn dotnet_internal_main(args: Vec<str>) -> u8 {
+    dotnet_run(args)
+}

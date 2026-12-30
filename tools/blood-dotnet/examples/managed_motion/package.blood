@@ -1,0 +1,6 @@
+Package {
+    name: "managed_motion"
+    src: "."
+    deps: [Dep { name: "motion" }]
+    caps: []
+}

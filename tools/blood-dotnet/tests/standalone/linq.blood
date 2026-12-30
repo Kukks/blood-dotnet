@@ -1,0 +1,22 @@
+namespace linqt
+
+pub fn main() -> i32 {
+    let seq = System.Linq.Enumerable.Range(1, 4)
+    let lst = System.Linq.Enumerable.ToList(seq)
+    assert lst.len() == 4
+    assert lst[0] == 1
+    assert lst[3] == 4
+
+    let arr = System.Linq.Enumerable.ToArray(lst)
+    assert arr.len() == 4
+    assert arr[2] == 3
+
+    let total = System.Linq.Enumerable.Sum(lst)
+    assert total == 10
+
+    let first = System.Linq.Enumerable.First(lst)
+    assert first == 1
+
+    System.Console.WriteLine("linq ok")
+    0
+}

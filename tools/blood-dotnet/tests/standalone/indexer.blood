@@ -1,0 +1,14 @@
+namespace idxt
+
+pub fn main() -> i32 {
+    let d = System.Collections.Generic.Dictionary.new<str, i32>()
+    d["one"] = 1
+    d["two"] = 2
+    assert d["one"] == 1
+    d["two"] = 5
+    assert d["two"] == 5
+    assert d.Count == 2
+    assert d.ContainsKey("one")
+    System.Console.WriteLine("indexer ok")
+    0
+}

@@ -1,0 +1,6 @@
+namespace checked_defer
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    defer std.sys.Stdio.eprintln("defer-ran")
+    if true { 0 } else { 1 }
+}

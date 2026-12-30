@@ -1,0 +1,61 @@
+namespace enums
+
+enum Choice {
+    Empty
+    One(i32)
+    Two(i32, i32)
+}
+
+struct Holder {
+    choice: Choice
+}
+
+enum Rank {
+    Low
+    Equal
+    High
+}
+
+fn Rank.is_equal(rank: Rank) -> bool { rank == .Equal }
+
+priv fn maybe_rank(flag: bool) -> Option<Rank> {
+    if flag { return .Some(.Equal) }
+    return .None
+}
+
+pub fn main() -> i32 {
+    let one = Holder { choice: .One(7) }
+    match one.choice {
+        Choice.Empty => fail "empty",
+        Choice.One(v) => assert v == 7,
+        Choice.Two(_, _) => fail "two",
+    }
+
+    let empty = Holder { choice: .Empty }
+    match empty.choice {
+        .Empty => {},
+        .One(_) => fail "one",
+        .Two(_, _) => fail "two",
+    }
+
+    let pair = Holder { choice: .Two(3, 4) }
+    match pair.choice {
+        .Empty => fail "empty",
+        .One(_) => fail "one",
+        .Two(a, b) => assert a == 3 && b == 4,
+    }
+
+    assert !(one.choice is Choice.Empty)
+    assert empty.choice is Choice.Empty
+    let rank: Rank = .Equal
+    assert rank == .Equal
+    assert .Equal == rank
+    assert rank != .Low
+    assert Rank.Equal.is_equal()
+    assert !Rank.Low.is_equal()
+    let missing: Option<i32> = .None
+    assert missing == .None
+    assert maybe_rank(true) == .Some(.Equal)
+    assert maybe_rank(false) == .None
+    0
+}

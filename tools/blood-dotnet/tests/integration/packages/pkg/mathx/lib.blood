@@ -1,0 +1,13 @@
+namespace mathx
+
+pub struct Boxed {
+    pub value: i32
+}
+
+pub fn answer() -> i32 {
+    40
+}
+
+pub fn Boxed.bump(b: Boxed) -> i32 {
+    b.value + 2
+}

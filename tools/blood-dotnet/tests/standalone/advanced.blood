@@ -1,0 +1,39 @@
+namespace adv
+
+pub struct Point {
+    pub x: i32
+    pub y: i32
+}
+
+pub fn Point.sum(p: Point) -> i32 {
+    p.x + p.y
+}
+
+pub fn Point.scaled(p: Point, k: i32) -> i32 {
+    p.sum() * k
+}
+
+pub fn main() -> i32 {
+    let p = Point { x: 2, y: 3 }
+    assert p.sum() == 5
+    assert p.scaled(4) == 20
+
+    let doc = System.Text.Json.JsonDocument.Parse("{\"a\":41,\"b\":\"seven\"}")
+    let root = doc.RootElement
+    let a = root.GetProperty("a").GetInt32()
+    assert a == 41
+    let b = root.GetProperty("b").GetString()
+    assert b == "seven"
+    doc.Dispose()
+
+    let g = System.Guid.Parse("00000000-0000-0000-0000-00000000002a")
+    let gs = g.ToString()
+    assert gs == "00000000-0000-0000-0000-00000000002a"
+
+    let hay = "  Hello, Blood .NET  ".trim()
+    let idx = hay.IndexOf("blood", System.StringComparison.OrdinalIgnoreCase)
+    assert idx == 7
+
+    System.Console.WriteLine("advanced ok")
+    0
+}

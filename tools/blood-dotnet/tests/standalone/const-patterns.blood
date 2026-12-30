@@ -1,0 +1,84 @@
+namespace constpatterns
+
+const ADD: u8 = 1
+const SUB: u8 = 2
+const BIG: u64 = 4294967296
+const YES: bool = true
+const NO: bool = false
+const low_const: u8 = 7
+const ARRAY_MAJOR: u8 = 4
+const MAP_MAJOR: u8 = 5
+const TEXT_MAJOR: u8 = 3
+
+enum Event {
+    Box { value: u8 }
+    Other
+}
+
+fn op(o: u8) -> i32 {
+    match o {
+        ADD => 10,
+        SUB => 20,
+        _ => 30,
+    }
+}
+
+fn pair(o: u8) -> i32 {
+    match o {
+        ADD | SUB => 1,
+        _ => 0,
+    }
+}
+
+fn header(major: u8) -> i32 {
+    match major {
+        ARRAY_MAJOR => 40,
+        MAP_MAJOR => 50,
+        TEXT_MAJOR => 30,
+        _ => 0,
+    }
+}
+
+fn wide(v: u64) -> i32 {
+    match v {
+        BIG => 1,
+        std.u64.MAX => 2,
+        _ => 0,
+    }
+}
+
+fn flag(b: bool) -> i32 {
+    match b {
+        YES => 1,
+        NO => 0,
+    }
+}
+
+fn event_value(e: Event) -> i32 {
+    match e {
+        .Box { value: ADD } => 1,
+        .Box { value: SUB } => 2,
+        .Box { value: x } => 30 + x.to_i32(),
+        .Other => 4,
+    }
+}
+
+pub fn main() -> i32 {
+    assert op(1) == 10 && op(2) == 20 && op(9) == 30
+    assert pair(1) == 1 && pair(2) == 1 && pair(3) == 0
+    assert header(4) == 40 && header(5) == 50 && header(3) == 30 && header(0) == 0
+    assert wide(BIG) == 1 && wide(std.u64.MAX) == 2 && wide(3) == 0
+    assert flag(true) == 1 && flag(false) == 0
+    assert event_value(.Box { value: 1 }) == 1
+    assert event_value(.Box { value: 2 }) == 2
+    assert event_value(.Box { value: 9 }) == 39
+    assert event_value(.Other) == 4
+    assert ADD is ADD
+    assert !(SUB is ADD)
+    let bound: u8 = match 9u8 {
+        low_const => low_const,
+        _ => 0,
+    }
+    assert bound == 9
+    0
+}

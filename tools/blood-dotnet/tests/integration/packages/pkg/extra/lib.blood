@@ -1,0 +1,5 @@
+namespace extra
+
+pub fn combine(x: i32) -> i32 {
+    mathx.answer() + x
+}

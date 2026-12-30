@@ -1,0 +1,42 @@
+namespace default_values {
+    priv const BASE: i32 = 30
+
+    pub enum Lane { Control, Scroll }
+
+    pub fn lookup(key: i32, lane: Lane = .Control, offset: i32 = BASE) -> i32 {
+        key + offset + if lane is .Scroll { 9 } else { 0 }
+    }
+
+    pub struct Gauge {
+        pub value: i32
+    }
+
+    pub fn Gauge.read(gauge: Gauge, gain: i32 = 2) -> i32 {
+        gauge.value * gain
+    }
+
+    pub fn first<T>(move value: T, move alternate: Option<T> = .None) -> T {
+        match alternate {
+            .Some(other) => other,
+            .None => value,
+        }
+    }
+}
+
+namespace default_arguments {
+    priv const BASE: i32 = 90
+
+    pub fn main() -> i32 {
+        assert default_values.lookup(12) == 42
+        assert default_values.lookup(12, .Scroll) == 51
+        assert default_values.lookup(12, .Control, BASE) == 102
+        let gauge = default_values.Gauge { value: 21 }
+        assert gauge.read() == 42
+        assert gauge.read(3) == 63
+        assert default_values.first(42i32) == 42
+        assert default_values.first<str>("fallback") == "fallback"
+        assert default_values.first(20i64, .Some(42i64)) == 42
+        assert default_values.lookup(try { 4i32 } finally { assert true }) == 34
+        0
+    }
+}

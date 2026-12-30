@@ -1,0 +1,47 @@
+namespace saturating
+
+pub fn main() -> i32 {
+    let b = std.u8.MAX
+    let s = std.u16.MAX
+    let i = std.u32.MAX
+    let l = std.u64.MAX
+    assert b.saturating_add(1) == b
+    assert 20u8.saturating_mul(20) == b
+    assert s.saturating_add(1) == s
+    assert 300u16.saturating_mul(300) == s
+    assert std.u16.saturating_mul(s, s) == s
+    assert i.saturating_add(1) == i
+    assert 70000u32.saturating_mul(70000) == i
+    assert 1u32.saturating_sub(5) == 0
+    assert std.u64.saturating_add(l, l) == l
+    assert std.u64.saturating_mul(l, l) == l
+    assert std.u64.saturating_sub(1, l) == 0
+    assert std.u64.saturating_sub(l, 1) == l - 1
+    assert std.u64.saturating_mul(l, 0) == 0
+
+    let mb = std.i8.MIN
+    let ms = std.i16.MIN
+    let mi = std.i32.MIN
+    let ml = std.i64.MIN
+    assert mb.saturating_add(-1) == mb
+    assert mb.saturating_mul(-1) == std.i8.MAX
+    assert std.i16.saturating_add(ms, -1) == ms
+    assert std.i16.saturating_mul(ms, 2) == ms
+    assert std.i32.saturating_add(mi, -1) == mi
+    assert mi.saturating_sub(1) == mi
+    assert mi.saturating_mul(-1) == std.i32.MAX
+    assert std.i32.saturating_sub(std.i32.MAX, -1) == std.i32.MAX
+    assert std.i64.saturating_add(ml, ml) == ml
+    assert ml.saturating_sub(1) == ml
+    assert ml.saturating_mul(-1) == std.i64.MAX
+    assert std.i64.saturating_sub(std.i64.MAX, ml) == std.i64.MAX
+    assert std.i64.saturating_add(40, 2) == 42
+    assert std.i64.saturating_sub(40, 2) == 38
+    assert std.i64.saturating_mul(-21, 2) == -42
+
+    let count = 0
+    let x = std.i64.saturating_add(40, try { 2i64 } finally { count += 1 })
+    assert x == 42
+    assert count == 1
+    0
+}

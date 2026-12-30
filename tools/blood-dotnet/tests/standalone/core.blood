@@ -1,0 +1,84 @@
+namespace core
+
+pub struct Point {
+    pub x: i32
+    pub y: i32
+}
+
+pub enum Shape {
+    Circle { r: i32 }
+    Square { side: i32 }
+}
+
+pub enum Color {
+    Red
+    Green
+    Blue
+}
+
+pub fn fib(n: i32) -> i32 {
+    if n < 2 { n } else { fib(n - 1) + fib(n - 2) }
+}
+
+pub fn area(s: Shape) -> i32 {
+    match s {
+        Shape.Circle { r } => 3 * r * r,
+        Shape.Square { side } => side * side,
+    }
+}
+
+pub fn main() -> i32 {
+    let total: i32 = 0
+    for i in 0..=5 {
+        total += i
+    }
+    assert total == 15
+
+    let loopSum: i32 = 0
+    let k: i32 = 0
+    while k < 4 {
+        loopSum += k
+        k += 1
+    }
+    assert loopSum == 6
+
+    let p = Point { x: 3, y: 4 }
+    p.x += 10
+    assert p.x == 13
+
+    let xs = [1, 2, 3]
+    xs.push(4)
+    let vecSum: i64 = 0
+    for v in xs {
+        vecSum += v
+    }
+    assert vecSum == 10
+    xs[0] = 10
+    assert xs[0] == 10
+
+    let c = Color.Green
+    assert c == Color.Green
+
+    let sh = Shape.Circle { r: 2 }
+    assert area(sh) == 12
+
+    let arr: [i32; 3] = [1, 2, 3]
+    let arrSum: i32 = 0
+    for v2 in arr {
+        arrSum += v2
+    }
+    assert arrSum == 6
+
+    let some: Option<i64> = .Some(5)
+    assert some.is_some()
+    assert some.unwrap() == 5
+    let none: Option<i64> = .None
+    assert none.is_none()
+    let ok: Result<i64, str> = .Ok(3)
+    assert ok.is_ok()
+    let err: Result<i64, str> = .Err("bad")
+    assert err.is_err()
+
+    assert fib(10) == 55
+    0
+}

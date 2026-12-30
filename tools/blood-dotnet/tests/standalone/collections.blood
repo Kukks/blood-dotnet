@@ -1,0 +1,58 @@
+namespace coll
+
+pub fn unwrap_or_zero(o: Option<i64>) -> i64 {
+    match o {
+        .Some(v) => v,
+        .None => 0,
+    }
+}
+
+pub fn result_value(r: Result<i64, str>) -> i64 {
+    match r {
+        .Ok(v) => v,
+        .Err(e) => -1,
+    }
+}
+
+priv fn slice_sum(xs: [i32]) -> i32 {
+    let total = 0
+    for x in xs { total += x }
+    total
+}
+
+priv fn first_wide(xs: [i64]) -> i64 { xs[0] }
+
+pub fn main() -> i32 {
+    let v: Vec<i32> = Vec.new()
+    v.push(5)
+    v.push(9)
+    assert v.len() == 2
+    assert v.get_cloned(1).unwrap() == 9
+    assert v.get_view(0).unwrap() == 5
+    assert slice_sum(v) == 14
+    let view = v.view_of()
+    assert view.len == 2
+    assert view.len() == 2
+    assert first_wide(v) == 5
+
+    let w = Vec.with_capacity<i32>(8)
+    w.push(3)
+    assert w.len() == 1
+    assert w[0] == 3
+    let empty: Vec<i64> = []
+    assert empty.is_empty()
+
+    assert unwrap_or_zero(.Some(8)) == 8
+    assert unwrap_or_zero(.None) == 0
+    assert result_value(.Ok(4)) == 4
+    assert result_value(.Err("e")) == -1
+
+    let b = System.Numerics.BigInteger.Parse("123456789012345678901234567890")
+    let c = System.Numerics.BigInteger.Add(b, b)
+    assert c.ToString() == "246913578024691357802469135780"
+
+    assert System.Text.RegularExpressions.Regex.IsMatch("abc123", "[0-9]+")
+    assert !System.Text.RegularExpressions.Regex.IsMatch("abc", "[0-9]+")
+    System.Console.WriteLine("collections ok")
+    0
+}

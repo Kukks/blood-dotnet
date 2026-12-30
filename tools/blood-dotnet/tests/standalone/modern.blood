@@ -1,0 +1,97 @@
+namespace modern
+
+pub const modern.LIMIT: i32 = 5
+pub const modern.LABEL: str = "modern"
+
+pub fn double(x: i32) -> i32 = x * 2
+
+pub fn find_first(n: i64) -> i64 {
+    loop (i: i64 = 0) {
+        if i * i >= n { break i }
+        continue(i + 1)
+    }
+}
+
+pub fn sum_even(limit: i32) -> i32 {
+    let total: i32 = 0
+    for i in 0..=limit {
+        if i % 2 != 0 { continue }
+        total += i
+    }
+    total
+}
+
+pub fn fallback_value(o: Option<i32>) -> i32 {
+    let .Some(v) = o else { return -1 }
+    v * 3
+}
+
+pub fn next_item(xs: Vec<i32>, idx: i32) -> Option<i32> {
+    if idx < xs.len().to_i32() {
+        .Some(xs[idx.to_i64()])
+    } else {
+        .None
+    }
+}
+
+pub fn main() -> i32 {
+    assert modern.LIMIT == 5
+    assert modern.LABEL == "modern"
+    assert double(21) == 42
+    assert find_first(17) == 5
+    assert sum_even(6) == 12
+
+    let sum: i64 = loop (i: i64 = 1, acc: i64 = 0) {
+        if i > 5 { break acc }
+        continue(i + 1, acc + i)
+    }
+    assert sum == 15
+
+    let present: Option<i32> = .Some(9)
+    let answer = 0
+    if present is .Some(v) && v > 5 {
+        answer = v * 2
+    } else {
+        answer = 1
+    }
+    assert answer == 18
+
+    let absent: Option<i32> = .None
+    let flag = 0
+    if absent is .None {
+        flag = 1
+    }
+    assert flag == 1
+
+    let col = 2
+    let is_primary = 0
+    if col is 1 | 2 {
+        is_primary = 1
+    }
+    assert is_primary == 1
+
+    assert fallback_value(.Some(4)) == 12
+    assert fallback_value(.None) == -1
+
+    let a: Option<i32> = .Some(8)
+    let b: Option<i32> = .None
+    assert (a ?? 0) == 8
+    assert (b ?? 4) == 4
+    let ok: Result<i32, str> = .Ok(3)
+    let bad: Result<i32, str> = .Err("no")
+    assert (ok ?? 0) == 3
+    assert (bad ?? 11) == 11
+
+    let queue = [2, 4, 6]
+    let pos = 0
+    let total = 0
+    while next_item(queue, pos) is .Some(item) {
+        total += item
+        pos += 1
+    }
+    assert total == 12
+    assert pos == 3
+
+    System.Console.WriteLine("modern ok")
+    0
+}

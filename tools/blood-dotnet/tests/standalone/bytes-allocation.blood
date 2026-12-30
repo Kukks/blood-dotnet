@@ -1,0 +1,75 @@
+namespace bytes_allocation
+
+priv fn check_push_growth() {
+    let one = std.bytes.Bytes.new()
+    let bulk = std.bytes.Bytes.new()
+    let text = std.bytes.Bytes.new()
+    let start = std.perf.heap_allocs()
+    let before = std.perf.heap_bytes()
+    one.push_byte(1)
+    assert std.perf.heap_allocs() == start + 1
+    bulk.push_bytes(b"0123456789")
+    assert std.perf.heap_allocs() == start + 2
+    text.push_str("a long string")
+    assert std.perf.heap_allocs() == start + 3
+    assert std.perf.heap_bytes() == before + one.cap() + bulk.cap() + text.cap()
+}
+
+pub fn main() -> i32 {
+    check_push_growth()
+    let start = std.perf.heap_allocs()
+    let initial_bytes = std.perf.heap_bytes()
+    let empty = std.bytes.Bytes.new()
+    empty.reserve(0)
+    assert std.bytes.Bytes.zeroed(0).is_empty()
+    assert std.bytes.Bytes.with_capacity(0).is_empty()
+    assert std.perf.heap_allocs() == start
+
+    empty.push_u64_be(42)
+    assert std.perf.heap_allocs() == start + 1
+    assert std.perf.heap_bytes() == initial_bytes + empty.cap()
+    assert empty.byte(7) == 42
+
+    let out = std.bytes.Bytes.with_capacity(16)
+    assert std.perf.heap_allocs() == start + 2
+    out.push_byte('a')
+    out.push_bytes(b"bc")
+    out.push_str("de")
+    out.push_str_range("fgh", 1, 2)
+    out.push_u16_le(42)
+    out.resize(16, 0)
+    assert out.view_of().len() == 16
+    out.clear()
+    let count = out.write_spare(16, { mut w: std.bytes.SpareWriter =>
+        w.fill(7, 16)
+    })
+    assert count == 16
+    assert std.perf.heap_allocs() == start + 2
+
+    let extra = out.write_spare(32, { mut w: std.bytes.SpareWriter =>
+        w.push(8)
+    })
+    assert extra == 1
+    assert std.perf.heap_allocs() == start + 3
+    out.resize(out.cap() + 1, 9)
+    assert std.perf.heap_allocs() == start + 4
+    out.reserve(out.cap())
+    assert std.perf.heap_allocs() == start + 5
+
+    let data = out.into_vec()
+    let adopted = std.bytes.Bytes.from_vec(move data)
+    assert adopted.byte(16) == 8
+    assert std.perf.heap_allocs() == start + 5
+    let zeros = std.bytes.Bytes.zeroed(17)
+    assert zeros.byte(16) == 0
+    assert std.perf.heap_allocs() == start + 6
+
+    let before_box = std.perf.heap_bytes()
+    let cell: Box<u64> = Box.new(7u64)
+    assert std.perf.heap_bytes() == before_box + 8
+    assert cell.take() == 7
+    cell.set(11)
+    assert cell.view() == 11
+    assert std.perf.heap_allocs() == start + 7
+    0
+}

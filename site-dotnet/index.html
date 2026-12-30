@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Blood on .NET: compile Blood through its native frontend straight to managed CIL without C# translation or a C ABI.">
+    <meta name="theme-color" content="#0b0d10">
+    <title>Blood on .NET</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="hero" id="top">
+      <div class="hero__scrim" aria-hidden="true"></div>
+      <div class="shell hero__inner">
+        <nav class="nav" aria-label="Primary">
+          <a class="brand" href="#top" aria-label="Blood on .NET home">
+            <span class="brand__mark" aria-hidden="true"></span>
+            <span>Blood <span class="brand__slash">/</span> .NET</span>
+          </a>
+          <div class="nav__links">
+            <a href="#pipeline">How it works</a>
+            <a href="#use">Use it</a>
+            <a href="#status">Status</a>
+            <a class="nav__source" href="https://github.com/Kukks/blood-dotnet">Source</a>
+          </div>
+        </nav>
+
+        <div class="hero__copy">
+          <p class="eyebrow">Native Blood frontend. Managed CIL backend.</p>
+          <h1>Blood compiles <span>to .NET.</span></h1>
+          <p class="lede">
+            The checker, ownership rules, and derive engine are still Blood's.
+            The output is a real .NET DLL emitted as CIL, with no C# translation
+            and no C ABI layer.
+          </p>
+          <div class="actions">
+            <a class="button button--primary" href="#pipeline">
+              Read the pipeline
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+            </a>
+            <a class="button button--ghost" href="https://github.com/Kukks/blood-dotnet">
+              View source
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 16 4-4-4-4M6 8l-4 4 4 4M14.5 4l-5 16"/></svg>
+            </a>
+          </div>
+          <dl class="hero__meta">
+            <div>
+              <dt>Status</dt>
+              <dd>Experimental preview</dd>
+            </div>
+            <div>
+              <dt>Target</dt>
+              <dd>.NET 10</dd>
+            </div>
+            <div>
+              <dt>Checked gate</dt>
+              <dd>6 / 6 passing</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="band band--paper" id="pipeline">
+        <div class="shell">
+          <div class="section-head">
+            <p class="eyebrow eyebrow--dark">The compilation path</p>
+            <h2>Same Blood checks.<br>Different final step.</h2>
+            <p class="section-lede">
+              The .NET backend consumes Blood IR after the native compiler has already
+              checked names, types, effects, ownership, and generated derives. It
+              never re-parses Blood and never asks C# to compile it.
+            </p>
+          </div>
+
+          <ol class="pipeline" aria-label="Compilation pipeline">
+            <li class="stage">
+              <span class="stage__number">01</span>
+              <h3>Blood source</h3>
+              <p>Packages, modules, and derives stay in their normal Blood form.</p>
+            </li>
+            <li class="stage">
+              <span class="stage__number">02</span>
+              <h3>Native frontend</h3>
+              <p>Blood's loader, resolver, type checker, ownership checks, and derive engine run unchanged.</p>
+            </li>
+            <li class="stage">
+              <span class="stage__number">03</span>
+              <h3>Native linker</h3>
+              <p>Reachable functions are linked and verified as Blood IR, or BIR.</p>
+            </li>
+            <li class="stage">
+              <span class="stage__number">04</span>
+              <h3>BIR handoff</h3>
+              <p>The checked module is serialized as the versioned <code>blood.dotnet.1</code> exchange format.</p>
+            </li>
+            <li class="stage">
+              <span class="stage__number">05</span>
+              <h3>CIL emitter</h3>
+              <p><code>blood-dotnet</code> maps verified types, slots, registers, and blocks to managed IL with Mono.Cecil.</p>
+            </li>
+            <li class="stage">
+              <span class="stage__number">06</span>
+              <h3>.NET DLL</h3>
+              <p>The CLR runs the generated assembly. A small managed support library supplies runtime helpers.</p>
+            </li>
+          </ol>
+
+          <div class="split">
+            <div class="split__copy">
+              <p class="eyebrow eyebrow--dark">What lands on disk</p>
+              <h3>Ordinary managed metadata, not generated C#.</h3>
+              <p>
+                Functions become static methods on <code>Blood.Generated.Program</code>.
+                Structs and enums become CLR value types with explicit tag and payload
+                fields. The output is a normal assembly that <code>dotnet</code> can run
+                and a C# project can reference directly.
+              </p>
+              <p>
+                Because Blood's derive definitions execute in the native frontend, a
+                program using <code>@derive</code> reaches the emitter only after the
+                generated implementations already exist in checked BIR.
+              </p>
+            </div>
+            <div class="code-panel" aria-label="Example compile command">
+              <div class="code-panel__bar">
+                <span>terminal</span>
+                <span>PowerShell</span>
+              </div>
+              <pre><code><span class="prompt">$</span> blood-dotnet build hello.blood `
+    --blood .tools/blood-frontend.exe `
+    -o out/hello.dll
+
+built hello.dll (4 functions from checked Blood BIR)
+
+<span class="prompt">$</span> dotnet out/hello.dll
+hello from hello</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band band--ink" id="benefits">
+        <div class="shell">
+          <div class="section-head section-head--wide">
+            <p class="eyebrow">Why this route</p>
+            <h2>Managed reach without a second language frontend.</h2>
+          </div>
+          <div class="benefit-grid">
+            <article class="benefit">
+              <span class="benefit__index">A</span>
+              <h3>One source of language truth</h3>
+              <p>
+                Blood's own frontend decides what is valid. Derives, ownership,
+                capabilities, and diagnostics do not have to be reimplemented in a
+                separate parser or type checker.
+              </p>
+            </article>
+            <article class="benefit">
+              <span class="benefit__index">B</span>
+              <h3>No C# source translation</h3>
+              <p>
+                The emitter writes managed IL and metadata directly. There is no
+                generated C# project, no Roslyn syntax tree, and no translation step
+                to drift from Blood's semantics.
+              </p>
+            </article>
+            <article class="benefit">
+              <span class="benefit__index">C</span>
+              <h3>No C ABI or P/Invoke layer</h3>
+              <p>
+                Generated Blood functions are normal managed methods. .NET delegates
+                can enter Blood function parameters with matching signatures, and C#
+                hosts can reference a generated Blood DLL directly.
+              </p>
+            </article>
+            <article class="benefit">
+              <span class="benefit__index">D</span>
+              <h3>Small, inspectable output</h3>
+              <p>
+                The checked hello program emits a 3,584-byte application assembly.
+                Its sibling config and managed support library are ordinary files
+                that can be inspected with any .NET metadata tool.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="band band--paper" id="use">
+        <div class="shell">
+          <div class="section-head">
+            <p class="eyebrow eyebrow--dark">Build and run</p>
+            <h2>From Blood source to a CLR process.</h2>
+            <p class="section-lede">
+              You need the .NET 10 SDK and a Blood compiler built from the same
+              checkout as the frontend extension. Windows uses <code>.exe</code>;
+              Linux and macOS omit it.
+            </p>
+          </div>
+
+          <div class="steps">
+            <article class="step">
+              <div class="step__label">1. Build the managed editor</div>
+              <pre><code>dotnet build tools/blood-dotnet/Blood.Dotnet.csproj -c Release</code></pre>
+            </article>
+            <article class="step">
+              <div class="step__label">2. Build the Blood frontend extension</div>
+              <pre><code>blood load --stage-only .
+blood build --dev blood.drive.dotnet_main -o .tools/blood-frontend.exe</code></pre>
+            </article>
+            <article class="step">
+              <div class="step__label">3. Run the checked self-test</div>
+              <pre><code>tools/blood-dotnet/bin/Release/net10.0/blood-dotnet.exe selftest `
+  --blood .tools/blood-frontend.exe</code></pre>
+            </article>
+            <article class="step">
+              <div class="step__label">4. Compile and run a Blood program</div>
+              <pre><code>tools/blood-dotnet/bin/Release/net10.0/blood-dotnet.exe build `
+  tools/blood-dotnet/tests/integration/hello.blood `
+  --blood .tools/blood-frontend.exe -o out/hello.dll
+dotnet out/hello.dll</code></pre>
+            </article>
+          </div>
+
+          <div class="interop">
+            <div class="interop__copy">
+              <p class="eyebrow eyebrow--dark">Managed interop today</p>
+              <h3>Pass .NET methods into checked Blood functions.</h3>
+              <p>
+                Bind a static .NET method to a Blood function parameter by name.
+                Use <code>--reference</code> when the method lives in another
+                assembly. Blood validates the callback type; the bound implementation
+                is trusted code and runs outside Blood's capability system.
+              </p>
+              <p class="callout">
+                Direct <code>System.*</code> source calls are still a known gap in the
+                native-frontend path. The earlier standalone compiler had a wider
+                direct-call prototype; it is not used by this build.
+              </p>
+            </div>
+            <div class="code-panel code-panel--dark">
+              <div class="code-panel__bar">
+                <span>blood-dotnet</span>
+                <span>delegates</span>
+              </div>
+              <pre><code><span class="prompt">$</span> blood-dotnet run examples/blood-dotnet/interop.blood `
+    --blood .tools/blood-frontend.exe `
+    --entry dotnet_interop.execute `
+    --bind absolute=System.Math.Abs `
+    --bind print_number=System.Console.WriteLine
+
+42</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band band--mist" id="status">
+        <div class="shell">
+          <div class="section-head section-head--wide">
+            <p class="eyebrow eyebrow--dark">Honest status</p>
+            <h2>What is verified now. What still remains.</h2>
+            <p class="section-lede">
+              This is a working compiler path, not a finished drop-in replacement
+              for Blood's native LLVM backend. The checked gate grows by adding real
+              Blood programs and fixing the first BIR or runtime gap they expose.
+            </p>
+          </div>
+
+          <div class="status-grid">
+            <div class="status-col status-col--ok">
+              <h3>Passing on the checked path</h3>
+              <ul class="check-list">
+                <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Native Blood loading, checking, ownership, and derives</li>
+                <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Scalar arithmetic, loops, branches, calls, and pattern matches</li>
+                <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Structs, tuples, tagged enums, and selected buffer/string operations</li>
+                <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> <code>defer</code> cleanup markers through managed unwind depth</li>
+                <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Managed delegate bindings and direct C# references to generated libraries</li>
+                <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Fallible program entries: <code>Ok</code> exits 0, an unhandled failure exits 1</li>
+              </ul>
+            </div>
+            <div class="status-col status-col--gap">
+              <h3>Not claimed yet</h3>
+              <ul class="gap-list">
+                <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg> Direct .NET source expressions in the native-frontend path</li>
+                <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg> Full standard-library native intrinsic coverage</li>
+                <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg> Full Blood package test execution through the managed backend</li>
+                <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg> Native layout and cross-language nominal ABI stability</li>
+                <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg> A performance win over Blood's native LLVM binaries</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="measure">
+            <div>
+              <p class="eyebrow eyebrow--dark">Measured, not estimated</p>
+              <h3>Current checked artifacts</h3>
+              <p>
+                Reproduced from this checkout on Windows with .NET 10 on 2026-12-30.
+                Sizes are deployment artifacts, not a speed benchmark.
+              </p>
+            </div>
+            <dl class="measure__grid">
+              <div>
+                <dt>Checked self-test</dt>
+                <dd>6 / 6 passing</dd>
+              </div>
+              <div>
+                <dt>hello app DLL</dt>
+                <dd>3,584 bytes</dd>
+              </div>
+              <div>
+                <dt>Runtime support DLL</dt>
+                <dd>56,320 bytes</dd>
+              </div>
+              <div>
+                <dt>Runtime config</dt>
+                <dd>272 bytes</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="shell footer__inner">
+        <div>
+          <strong>Blood on .NET</strong>
+          <p>An experimental managed backend for the Blood programming language.</p>
+        </div>
+        <div class="footer__links">
+          <a href="https://blood-lang.org/">blood-lang.org</a>
+          <a href="https://github.com/Kukks/blood-dotnet">GitHub repository</a>
+          <a href="https://github.com/Kukks/blood-dotnet/blob/main/tools/blood-dotnet/README.md">Compiler README</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,47 @@
+namespace ehcontrol
+
+pub fn pick(flag: bool) -> i32 {
+    let extra = 0
+    try {
+        if flag { return 10 }
+        extra += 1
+    } finally {
+        System.Console.WriteLine("pick finally")
+    }
+    extra + 20
+}
+
+pub fn catchReturn(flag: bool) -> i32 {
+    try {
+        if flag { fail "x" }
+    } catch e {
+        return 7
+    } finally {
+        System.Console.WriteLine("catch finally")
+    }
+    3
+}
+
+pub fn main() -> i32 {
+    assert pick(true) == 10
+    assert pick(false) == 21
+    assert catchReturn(true) == 7
+    assert catchReturn(false) == 3
+
+    let n = 0
+    let iterations = 0
+    try {
+        for i in 0..5 {
+            if i == 1 { continue }
+            if i == 3 { break }
+            n += i
+            iterations += 1
+        }
+    } finally {
+        System.Console.WriteLine("loop finally")
+    }
+    assert n == 2
+    assert iterations == 2
+    System.Console.WriteLine("eh control ok")
+    0
+}

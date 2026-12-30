@@ -1,0 +1,43 @@
+namespace mathlib
+
+pub struct Pair {
+    pub a: i32
+    pub b: i32
+}
+
+pub fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+pub fn greet(name: str) -> str {
+    "hi $name"
+}
+
+pub fn scale(p: Pair, k: i32) -> i32 {
+    p.a * k + p.b
+}
+
+pub fn apply(p: Pair, transform: Pair -> Pair) -> Pair {
+    transform(p)
+}
+
+pub fn visit(p: Pair, consume: Pair -> ()) {
+    consume(p)
+}
+
+pub fn offset(p: Pair, n: i32) -> Pair {
+    apply(p, { item => Pair { a: item.a + n, b: item.b } })
+}
+
+pub fn head(items: Vec<Pair>) -> Pair {
+    items[0]
+}
+
+pub fn first_even(n: i64) -> i64 {
+    let i: i64 = 0
+    while i <= n {
+        if i % 2 == 0 { return i }
+        i += 1
+    }
+    -1
+}

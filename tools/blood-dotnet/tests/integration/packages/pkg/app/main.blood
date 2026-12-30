@@ -1,0 +1,8 @@
+namespace pkgapp
+
+pub fn main() -> i32 {
+    let b = mathx.Boxed { value: extra.combine(1) }
+    assert b.bump() == 43
+    System.Console.WriteLine("package deps ok")
+    0
+}

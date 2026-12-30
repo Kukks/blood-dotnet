@@ -1,0 +1,7 @@
+namespace dotnet_interop
+
+pub fn execute(absolute: i32 -> i32, print_number: i32 -> ()) -> u8 {
+    let total = absolute(-20) + 22
+    print_number(total)
+    if total == 42 { 0 } else { 1 }
+}

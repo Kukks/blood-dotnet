@@ -1,0 +1,26 @@
+namespace generic_pattern
+
+priv struct Entry<T> {
+    priv value: T
+    priv stamp: u64
+}
+
+priv fn take<T>(move entry: Entry<T>) -> T {
+    let Entry { value, .. } = move entry
+    value
+}
+
+pub fn main() -> i32 {
+    let number: Entry<i32> = Entry { value: 40, stamp: 1 }
+    let text: Entry<str> = Entry { value: "forty-two", stamp: 2 }
+    assert take(move number) == 40
+    assert take(move text) == "forty-two"
+
+    let child: Entry<i32> = Entry { value: 42, stamp: 1 }
+    let parent: Entry<Entry<i32>> = Entry { value: move child, stamp: 2 }
+    let value = match parent {
+        generic_pattern.Entry { value: Entry { value, .. }, .. } => value,
+    }
+    assert value == 42
+    0
+}

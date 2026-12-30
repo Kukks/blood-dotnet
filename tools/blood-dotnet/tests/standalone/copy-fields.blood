@@ -1,0 +1,41 @@
+namespace copy_fields
+
+@derive(Copy, Eq)
+priv struct Stamp { priv rev: u64 }
+
+@derive(Copy, Eq)
+priv struct Receipt { priv stamp: Stamp, priv key: u64 }
+
+priv struct Registry { priv stamp: Stamp }
+
+priv fn assign(mut registry: Registry, replacement: Registry) {
+    registry = replacement
+}
+
+priv fn forward(mut registry: Registry, replacement: Registry) {
+    assign(mut registry, replacement)
+}
+
+pub fn main() -> i32 {
+    let registry = Registry { stamp: Stamp { rev: 1 } }
+    let original = registry.stamp
+    let receipt = Receipt { stamp: registry.stamp, key: 1 }
+    registry.stamp.rev = 2
+    assert receipt.stamp.rev == 1
+    assert original.rev == 1
+    let latest = Receipt { key: 2, ..receipt }
+    receipt.stamp.rev = 3
+    assert latest.stamp.rev == 1
+    registry.stamp = latest.stamp
+    latest.stamp.rev = 4
+    assert registry.stamp.rev == 1
+    forward(mut registry, Registry { stamp: Stamp { rev: 8 } })
+    assert registry.stamp.rev == 8
+    let rows: Vec<Registry> = [registry]
+    forward(mut rows[0], Registry { stamp: Stamp { rev: 9 } })
+    assert rows[0].stamp.rev == 9
+    let slots: [Registry; 1] = [registry]
+    forward(mut slots[0], Registry { stamp: Stamp { rev: 10 } })
+    assert slots[0].stamp.rev == 10
+    0
+}

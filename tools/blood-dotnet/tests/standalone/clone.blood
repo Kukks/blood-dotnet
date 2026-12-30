@@ -1,0 +1,22 @@
+namespace clone_test
+
+struct Box {
+    value: i64
+    tail: Vec<i64>
+}
+
+pub fn main() -> i32 {
+    let original = Box { value: 7, tail: [1, 2, 3] }
+    let copy = original.clone()
+    copy.tail.push(4)
+    assert original.value == 7
+    assert copy.value == 7
+    assert original.tail.len() == 3
+    assert copy.tail.len() == 4
+
+    let numbers = original.tail.clone()
+    numbers.push(99)
+    assert original.tail.len() == 3
+    assert numbers[3] == 99
+    0
+}

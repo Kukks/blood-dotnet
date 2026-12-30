@@ -1,0 +1,61 @@
+namespace errdefercheck
+
+struct Log {
+    text: str
+}
+
+priv fn fail_cleanup(mut log: Log) fails { str } {
+    errdefer log.text = log.text + "e1"
+    defer log.text = log.text + "d"
+    errdefer log.text = log.text + "e2"
+    fail "boom"
+}
+
+priv fn ok_cleanup(mut log: Log) -> i32 {
+    errdefer log.text = log.text + "E"
+    defer log.text = log.text + "D"
+    5
+}
+
+priv fn fail_before_decl(mut log: Log) fails { str } {
+    fail "early"
+    let saved = Log { text: "uninitialized" }
+    defer log.text = log.text + "d"
+    errdefer log.text = saved.text
+}
+
+pub fn main() -> i32 {
+    let log = Log { text: "" }
+    try {
+        fail_cleanup(mut log)
+    } catch {
+        _ => log.text = log.text + "c",
+    }
+    assert log.text == "e2de1c"
+
+    log.text = ""
+    let value = ok_cleanup(mut log)
+    assert value == 5 && log.text == "D"
+
+    log.text = ""
+    try {
+        errdefer log.text = log.text + "outer"
+        try {
+            fail "handled"
+        } catch {
+            _ => log.text = log.text + "inner",
+        }
+    } catch {
+        _ => fail "unexpected",
+    }
+    assert log.text == "inner"
+
+    log.text = "safe"
+    try {
+        fail_before_decl(mut log)
+    } catch {
+        _ => log.text = log.text + "+",
+    }
+    assert log.text == "safe+"
+    0
+}

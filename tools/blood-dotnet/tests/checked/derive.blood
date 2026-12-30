@@ -1,0 +1,25 @@
+namespace checked_example
+
+@deriver(checked_example.derive_score)
+pub trait Score {
+    fn score(x: Self) -> u64;
+}
+
+@budget(max_steps: 10000)
+pub fn derive_score(schema: std.meta.Schema) -> std.meta.DerivePlan {
+    let b = std.meta.builder(schema)
+    let body = std.meta.u64_lit(mut b, 42)
+    std.meta.emit(b, [std.meta.ImplFn { name: "score", overflow: .Default, body }])
+}
+
+@derive(Score, std.Default)
+pub struct Answer { pub seed: u64 = 20u64 }
+
+priv fn double<T: Score>(value: T) -> u64 {
+    value.score() + value.score()
+}
+
+pub fn main() -> u8 {
+    let value: Answer = std.Default.default()
+    if double(value) == 84 && value.seed == 20 { 0 } else { 1 }
+}

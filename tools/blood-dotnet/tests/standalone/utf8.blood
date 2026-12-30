@@ -1,0 +1,66 @@
+namespace utf8check
+
+priv fn expect_malformed_vec(vec: Vec<u8>) -> i32 {
+    try {
+        let _ = vec.into_str()?
+    } catch {
+        std.Malformed { at } => return at.to_i32(),
+        _ => return -1,
+    }
+    -2
+}
+
+pub fn main() -> i32 {
+    let output = Vec.filled<u8>(6, 0)
+    let bytes = output.slice_mut(1, 6)
+    let n = std.bytes.encode_utf8_at(mut bytes, 1, 0x1f600)?
+    assert n == 4 && System.Convert.ToHexString(bytes) == "00F09F9880"
+    try {
+        let _ = std.bytes.encode_utf8_at(mut bytes, 3, 0xd800)?
+        fail "expected malformed scalar"
+    } catch {
+        std.Malformed { at } => assert at == 3,
+        _ => fail "unexpected failure",
+    }
+
+    let good = Vec.new<u8>()
+    good.push_byte(104u8)
+    good.push_byte(105u8)
+    assert good.to_str() == "hi"
+    assert good.into_str() == "hi"
+
+    let lossy = Vec.new<u8>()
+    lossy.push_byte(0xffu8)
+    assert lossy.into_str_lossy() == "\u{fffd}"
+
+    let bad = Vec.new<u8>()
+    bad.push_byte(0xffu8)
+    assert expect_malformed_vec(bad) == 0
+    assert expect_malformed_vec([0xc2]) == 1
+    assert expect_malformed_vec([0x61, 0xe2, 0x82]) == 3
+    assert expect_malformed_vec([0xf0, 0x90, 0x80, 0x41]) == 3
+    assert expect_malformed_vec([0x61, 0xe0, 0x9f, 0x80]) == 2
+    assert expect_malformed_vec([0xed, 0xa0, 0x80]) == 1
+    assert expect_malformed_vec([0xf4, 0x90, 0x80, 0x80]) == 1
+    assert expect_malformed_vec([0xc2, 0xa2, 0xc1]) == 2
+    assert expect_malformed_vec([0xf4, 0x8f, 0xbf, 0xbf]) == -2
+
+    let bytes = std.bytes.Bytes.new()
+    bytes.push_byte(0xffu8)
+    let caught = false
+    try {
+        let _ = bytes.into_str()?
+    } catch {
+        std.Malformed { at } => {
+            assert at == 0u64
+            caught = true
+        },
+        _ => fail "unexpected error",
+    }
+    assert caught
+
+    let bytes_ok = std.bytes.Bytes.new()
+    bytes_ok.push_str("blood")
+    assert bytes_ok.to_str() == "blood"
+    0
+}

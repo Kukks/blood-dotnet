@@ -1,0 +1,29 @@
+namespace replacement
+
+priv struct Storage {
+    priv data: Vec<u8>
+    priv label: str
+}
+
+priv fn swap_number(mut number: i32) -> i32 {
+    std.mem.replace(mut number, 55)
+}
+
+pub fn main() -> i32 {
+    let number: i32 = 12
+    assert swap_number(mut number) == 12 && number == 55
+    let slot = Storage { data: [1u8, 2u8], label: "old" }
+    slot.label.clear()
+    slot.label.push("é")
+    slot.label.push_u64(42)
+    assert slot.label == "é42" && slot.label.len == 4
+    let name = "first"
+    assert std.mem.replace(mut name, "second") == "first"
+    assert name == "second"
+    let old = std.mem.replace<Vec<u8>>(mut slot.data, Vec.filled<u8>(3, 9))
+    old.push_byte(4)
+    assert old[0] == 1 && old[2] == 4 && slot.data[2] == 9
+    let moved = std.mem.replace(mut old, Vec.new<u8>())
+    assert old.len() == 0 && moved.len() == 3
+    0
+}

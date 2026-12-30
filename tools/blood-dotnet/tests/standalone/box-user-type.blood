@@ -1,0 +1,18 @@
+namespace boxusertype
+
+enum Node {
+    Value { n: i32 }
+    Empty
+}
+
+pub fn main() -> i32 {
+    let boxed: Box<Node> = Box.new(.Value { n: 42 })
+    match boxed.view() {
+        .Value { n } => assert n == 42,
+        .Empty => fail "empty",
+    }
+    let other: Box<Node> = Box.new(.Value { n: 42 })
+    assert boxed.view() == other.view()
+    assert boxed.view() != .Empty
+    0
+}

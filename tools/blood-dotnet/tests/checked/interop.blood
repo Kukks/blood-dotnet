@@ -1,0 +1,13 @@
+namespace checked_interop
+
+pub fn add(a: i32, b: i32) -> i32 { a + b }
+
+pub fn execute(absolute: i32 -> i32, print_number: i32 -> ()) -> u8 {
+    let total = add(absolute(-20), 22)
+    print_number(total)
+    if total == 42 { 0 } else { 1 }
+}
+
+pub fn use_library(triple: i32 -> i32) -> u8 {
+    if triple(14) == 42 { 0 } else { 1 }
+}

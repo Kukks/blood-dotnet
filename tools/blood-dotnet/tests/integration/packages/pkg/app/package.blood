@@ -1,0 +1,7 @@
+Package {
+    name: "pkgapp"
+    src: "."
+    deps: [
+        Dep { name: "extra" }
+    ]
+}

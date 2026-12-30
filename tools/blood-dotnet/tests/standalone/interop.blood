@@ -1,0 +1,56 @@
+namespace interop
+
+pub fn main() -> i32 {
+    let s = "  Hello, Blood .NET  "
+    let t = s.trim()
+    assert t == "Hello, Blood .NET"
+    assert t.starts_with("Hello")
+    assert t.ends_with(".NET")
+    assert t.contains("Blood")
+    assert t.len() == 17
+    let parts = t.split(",")
+    assert parts.len() == 2
+    let joined = std.text.join(parts, "|")
+    assert joined == "Hello| Blood .NET"
+    System.Console.WriteLine(joined)
+
+    let name = "world"
+    let n = 41
+    let msg = "hi $name (${n + 1})"
+    System.Console.WriteLine(msg)
+    assert msg == "hi world (42)"
+
+    let list = System.Collections.Generic.List.new<i32>()
+    list.Add(10)
+    list.Add(20)
+    assert list.Count == 2
+    assert list.get_Item(1) == 20
+
+    let dict = System.Collections.Generic.Dictionary.new<str, i32>()
+    dict.Add("a", 5)
+    assert dict.Count == 1
+    assert dict.ContainsKey("a")
+
+    let sb = System.Text.StringBuilder.new()
+    sb.Capacity = 128
+    assert sb.Capacity >= 128
+    sb.Append("dotnet")
+    assert sb.ToString() == "dotnet"
+
+    assert System.Int32.MaxValue > 2000000000
+    let p = System.Math.Max(3, 9)
+    assert p == 9
+    let abs = System.Math.Abs(-12)
+    assert abs == 12
+
+    let parsed = System.Int32.Parse("123")
+    assert parsed == 123
+    let txt = parsed.ToString()
+    assert txt == "123"
+
+    let empty = System.Array.Empty<i32>()
+    assert empty.len() == 0
+
+    System.Console.WriteLine("interop ok")
+    0
+}

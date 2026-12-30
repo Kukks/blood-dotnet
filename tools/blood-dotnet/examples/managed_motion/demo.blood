@@ -1,0 +1,10 @@
+namespace managed_motion
+
+pub fn show(magnitude: f32 -> f32, display: f32 -> ()) -> u8 {
+    let value = motion.rest(magnitude(-42.0))
+    if motion.moving(value) { return 1 }
+    motion.retarget(mut value, 64.0)
+    if !motion.moving(value) { return 2 }
+    display(value.x)
+    if value.x == 42.0 && value.to == 64.0 { 0 } else { 3 }
+}
