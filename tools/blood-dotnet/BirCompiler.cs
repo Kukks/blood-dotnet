@@ -83,6 +83,7 @@ internal sealed partial class BirCompiler
             if (root.ReturnType is not TypeDefinition resultType)
                 throw new InvalidOperationException("fallible entry result must be a nominal enum");
             var result = new VariableDefinition(resultType);
+            main.Body.InitLocals = true;
             main.Body.Variables.Add(result);
             il.Emit(OpCodes.Stloc, result);
             il.Emit(OpCodes.Ldloca, result);

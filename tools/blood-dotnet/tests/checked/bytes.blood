@@ -1,0 +1,9 @@
+namespace checked_bytes
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let bytes = "xABCDEFGH"
+    if std.bytes.load_u32_le(bytes, 5) != 0x48474645 { return 1 }
+    if std.bytes.load_u64_le(bytes, 1) != 0x4847464544434241 { return 2 }
+    std.sys.Stdio.write_out("bytes ok\n")?
+    0
+}

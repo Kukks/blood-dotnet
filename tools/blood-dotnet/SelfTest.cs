@@ -36,7 +36,7 @@ internal static class SelfTest
                 return target;
             }
 
-            foreach (var example in new[] { "derive", "flow", "defer" })
+            foreach (var example in new[] { "derive", "flow", "defer", "bytes" })
             {
                 RunCase($"checked/{example}", () => RunBlood(
                     Source(example + ".blood"), frontend, [], Path.Combine(root, example + ".dll")));
@@ -92,7 +92,11 @@ internal static class SelfTest
             var arguments = new List<string> { source, "--blood", compiler, "-o", output };
             arguments.AddRange(extra);
             var code = Program.Build([.. arguments], run: false);
-            return code == 0 ? Program.RunDotnet(output, []) : code;
+            if (code != 0) return code;
+            using var image = Mono.Cecil.AssemblyDefinition.ReadAssembly(output);
+            if (image.EntryPoint.Body is { HasVariables: true, InitLocals: false })
+                throw new InvalidOperationException("entry point has uninitialized locals");
+            return Program.RunDotnet(output, []);
         }
 
         void RunCase(string label, Func<int> action)

@@ -58,6 +58,7 @@ The native-frontend self-test covers:
 - `@derive` expansion through Blood's derive engine
 - mutable flow and enum pattern matching
 - `defer` cleanup markers
+- little-endian 32-bit and 64-bit reads from a byte slice and a fallible entry point
 - managed delegate bindings into Blood function parameters
 - loading a generated Blood library from a .NET host
 - rejection of a use-after-move program by Blood's checker

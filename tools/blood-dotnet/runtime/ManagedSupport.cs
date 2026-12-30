@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using System.Text;
 
 namespace Blood.Runtime;
@@ -172,42 +171,31 @@ public static class ManagedSupport
 
     public static T[] RepeatArray<T>(T value, int count) => Helpers.RepeatArray(value, count);
 
-    public static uint LoadU32Le(Slice<byte> value, ulong index)
+    private static ulong LoadLittleEndian(Slice<byte> value, ulong index, int width)
     {
         var at = checked((int)index);
-        if (at < 0 || at + 4 > (int)value.Len())
+        if (at > (int)value.Len() - width)
         {
             throw new ArgumentOutOfRangeException(nameof(index));
         }
 
-        Span<byte> bytes = stackalloc byte[4];
-        for (var i = 0; i < 4; i++)
+        ulong result = 0;
+        for (var i = 0; i < width; i++)
         {
-            bytes[i] = value.Get((ulong)(at + i));
+            result |= (ulong)value.Get(index + (ulong)i) << (8 * i);
         }
 
-        return BinaryPrimitives.ReadUInt32LittleEndian(bytes);
+        return result;
     }
+
+    public static uint LoadU32Le(Slice<byte> value, ulong index) =>
+        (uint)LoadLittleEndian(value, index, sizeof(uint));
 
     public static uint LoadU32Le(Buffer<byte> value, ulong index) =>
         LoadU32Le(new Slice<byte>(value.IntoList(), 0, value.IntoList().Count), index);
 
-    public static ulong LoadU64Le(Slice<byte> value, ulong index)
-    {
-        var at = checked((int)index);
-        if (at < 0 || at + 8 > (int)value.Len())
-        {
-            throw new ArgumentOutOfRangeException(nameof(index));
-        }
-
-        Span<byte> bytes = stackalloc byte[8];
-        for (var i = 0; i < 8; i++)
-        {
-            bytes[i] = value.Get((ulong)(at + i));
-        }
-
-        return BinaryPrimitives.ReadUInt64LittleEndian(bytes);
-    }
+    public static ulong LoadU64Le(Slice<byte> value, ulong index) =>
+        LoadLittleEndian(value, index, sizeof(ulong));
 
     public static ulong LoadU64Le(Buffer<byte> value, ulong index) =>
         LoadU64Le(new Slice<byte>(value.IntoList(), 0, value.IntoList().Count), index);
