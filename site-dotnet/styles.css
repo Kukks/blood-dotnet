@@ -403,6 +403,7 @@ h1 span {
 
 .code-panel__bar {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 10px 14px;
@@ -416,6 +417,8 @@ h1 span {
 .step pre {
   margin: 0;
   overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .code-panel pre {
@@ -429,8 +432,125 @@ pre code {
   tab-size: 2;
 }
 
-.prompt {
+.keyword {
+  color: #ff8979;
+}
+
+.symbol,
+.code-panel a,
+.band--ink .example-links a {
+  color: #65d8c8;
+}
+
+.literal,
+.output samp {
   color: var(--amber);
+}
+
+.example-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin-top: 20px;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.example-links a,
+.example-note a,
+.section-lede a,
+.split__copy a,
+.code-panel a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.example-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px;
+  margin-top: 32px;
+}
+
+.example-grid .code-panel {
+  box-shadow: none;
+}
+
+summary {
+  cursor: pointer;
+  color: #65d8c8;
+}
+
+.library {
+  margin-top: 20px;
+}
+
+.library summary {
+  font-weight: 600;
+}
+
+.code-panel summary {
+  padding: 14px 80px 14px 14px;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+}
+
+.copy {
+  cursor: pointer;
+  padding: 4px 8px;
+  font: 600 0.74rem var(--font-body);
+  color: inherit;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  background: transparent;
+}
+
+.copy:hover,
+.copy:focus-visible {
+  background: var(--mist);
+  color: var(--ink);
+}
+
+.code-panel__bar > :first-child {
+  margin-right: auto;
+}
+
+details.code-panel {
+  position: relative;
+}
+
+details.code-panel .copy {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  color: var(--muted);
+}
+
+.output {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 22px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.output samp {
+  font: 600 0.95rem var(--font-mono);
+}
+
+.example-note {
+  max-width: 800px;
+  margin-top: 24px;
+  color: var(--muted);
+}
+
+#host {
+  margin-top: 60px;
+  padding-top: 48px;
+  border-top: 1px solid var(--line);
 }
 
 .benefit-grid {
@@ -483,6 +603,10 @@ pre code {
 }
 
 .step__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 12px;
   color: #39484b;
   font-size: 0.84rem;
@@ -504,17 +628,6 @@ pre code {
   margin-top: 68px;
   padding-top: 46px;
   border-top: 1px solid var(--line-dark);
-}
-
-.callout {
-  padding-left: 16px;
-  border-left: 3px solid var(--red);
-  color: #384749 !important;
-  font-size: 0.92rem;
-}
-
-.code-panel--dark {
-  box-shadow: 10px 10px 0 rgba(15, 25, 28, 0.13);
 }
 
 .status-grid {
@@ -642,7 +755,22 @@ pre code {
 
 code {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 0.9em;
+}
+
+p code {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1080px) {
+  .steps,
+  .example-grid,
+  .interop {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 980px) {
@@ -657,7 +785,6 @@ code {
   }
 
   .split,
-  .interop,
   .measure {
     grid-template-columns: 1fr;
   }
@@ -685,8 +812,9 @@ code {
   }
 
   .nav__links {
-    justify-content: flex-start;
-    gap: 12px 18px;
+    width: min(100%, 340px);
+    justify-content: space-between;
+    gap: 12px 6px;
   }
 
   .hero__copy {
@@ -704,7 +832,6 @@ code {
 
   .pipeline,
   .benefit-grid,
-  .steps,
   .status-grid,
   .measure__grid {
     grid-template-columns: 1fr;
@@ -733,6 +860,15 @@ code {
 
   .steps {
     gap: 22px;
+  }
+
+  .code-panel pre,
+  .step pre {
+    padding: 16px 14px;
+  }
+
+  pre code {
+    font-size: 0.78rem;
   }
 
   .footer__inner {

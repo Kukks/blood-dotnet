@@ -19,8 +19,9 @@
             <span>Blood <span class="brand__slash">/</span> .NET</span>
           </a>
           <div class="nav__links">
+            <a href="#examples">Examples</a>
             <a href="#pipeline">How it works</a>
-            <a href="#use">Use it</a>
+            <a href="#use">Setup</a>
             <a href="#status">Status</a>
             <a class="nav__source" href="https://github.com/Kukks/blood-dotnet">Source</a>
           </div>
@@ -35,8 +36,8 @@
             and no C ABI layer.
           </p>
           <div class="actions">
-            <a class="button button--primary" href="#pipeline">
-              Read the pipeline
+            <a class="button button--primary" href="#examples">
+              See code examples
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
             </a>
             <a class="button button--ghost" href="https://github.com/Kukks/blood-dotnet">
@@ -63,6 +64,167 @@
     </header>
 
     <main>
+      <section class="band band--ink" id="examples" aria-labelledby="examples-title">
+        <div class="shell">
+          <div class="section-head">
+            <p class="eyebrow">Code examples &nbsp; / &nbsp; 01</p>
+            <h2 id="examples-title">Call .NET from Blood.</h2>
+            <p class="section-lede">
+              Blood declares two callbacks. Bind <code>absolute</code> to <code>Math.Abs</code>
+              and <code>print_number</code> to <code>Console.WriteLine</code>. Blood adds
+              22 to the absolute value of −20, prints the result and returns exit code 0.
+            </p>
+            <p class="example-links">
+              <a href="#use">Set up the PowerShell commands</a>
+              <a href="#host">Call Blood from C# ↓</a>
+            </p>
+          </div>
+          <div class="example-grid">
+            <div class="code-panel">
+              <div class="code-panel__bar">
+                <a href="https://github.com/Kukks/blood-dotnet/blob/main/examples/blood-dotnet/interop.blood">interop.blood ↗</a>
+                <span>Blood</span>
+              </div>
+              <pre><code class="language-blood"><span class="keyword">namespace</span> dotnet_interop
+
+<span class="keyword">pub fn</span> <span class="symbol">execute</span>(
+    absolute: i32 -&gt; i32,
+    print_number: i32 -&gt; ()
+) -&gt; u8 {
+    <span class="keyword">let</span> total = <span class="symbol">absolute</span>(-20) + 22
+    <span class="symbol">print_number</span>(total)
+    <span class="keyword">if</span> total == 42 { 0 } <span class="keyword">else</span> { 1 }
+}</code></pre>
+            </div>
+            <div class="code-panel">
+              <div class="code-panel__bar">
+                <span>Build and run</span>
+                <span>PowerShell</span>
+              </div>
+              <pre><code class="language-powershell">&amp; $compiler build examples/blood-dotnet/interop.blood `
+  --blood $frontend `
+  --entry dotnet_interop.execute `
+  --bind absolute=<span class="symbol">System.Math.Abs</span> `
+  --bind print_number=<span class="symbol">System.Console.WriteLine</span> `
+  -o out/answer.dll
+
+dotnet out/answer.dll</code></pre>
+              <div class="output">Program output <samp>42</samp></div>
+            </div>
+          </div>
+          <p class="example-note">
+            Each <code>--bind</code> names a public static method with a matching signature.
+            Only bind code you trust. Blood checks callback types but cannot enforce
+            its capability rules inside .NET methods.
+          </p>
+          <details class="library" id="reference">
+            <summary>Use a method from another .NET DLL</summary>
+            <p class="example-note">
+              The included <a href="https://github.com/Kukks/blood-dotnet/blob/main/tools/blood-dotnet/tests/integration/natlib/Util.cs">NatLib library</a>
+              defines <code>public static int Triple(int x) =&gt; x * 3;</code>.
+              Pass the DLL with <code>--reference</code> and bind the method to
+              <code>triple</code>. Blood returns exit code 0 when the result is 42.
+            </p>
+            <div class="example-grid">
+              <div class="code-panel">
+                <div class="code-panel__bar">
+                  <a href="https://github.com/Kukks/blood-dotnet/blob/main/tools/blood-dotnet/tests/checked/interop.blood">checked/interop.blood ↗</a>
+                  <span>Blood excerpt</span>
+                </div>
+                <pre><code class="language-blood"><span class="keyword">namespace</span> checked_interop
+
+<span class="keyword">pub fn</span> <span class="symbol">use_library</span>(triple: i32 -&gt; i32) -&gt; u8 {
+    <span class="keyword">if</span> <span class="symbol">triple</span>(14) == 42 { 0 } <span class="keyword">else</span> { 1 }
+}</code></pre>
+              </div>
+              <div class="code-panel">
+                <div class="code-panel__bar">
+                  <span>Reference NatLib.dll</span>
+                  <span>PowerShell</span>
+                </div>
+                <pre><code class="language-powershell">$tests = "tools/blood-dotnet/tests"
+dotnet build "$tests/integration/natlib/NatLib.csproj" `
+  -c Release -o out/lib
+
+&amp; $compiler build "$tests/checked/interop.blood" `
+  --blood $frontend `
+  --entry checked_interop.use_library `
+  --reference out/lib/NatLib.dll `
+  --bind triple=<span class="symbol">NatLib.Util.Triple</span> `
+  -o out/client.dll
+
+dotnet out/client.dll
+$LASTEXITCODE</code></pre>
+                <div class="output">Exit code <samp>0</samp></div>
+              </div>
+            </div>
+          </details>
+
+          <div class="section-head" id="host">
+            <p class="eyebrow">Code examples &nbsp; / &nbsp; 02</p>
+            <h2>Call Blood from C#.</h2>
+            <p class="section-lede">
+              Build the <a href="#examples"><code>execute</code> function above</a> without bindings to get a library.
+              The C# caller supplies a <code>Func&lt;int, int&gt;</code> and an
+              <code>Action&lt;int&gt;</code>. Change the second callback to format the output.
+            </p>
+          </div>
+          <div class="example-grid">
+            <div class="code-panel">
+              <div class="code-panel__bar">
+                <span>Build the library</span>
+                <span>PowerShell</span>
+              </div>
+              <pre><code class="language-powershell">&amp; $compiler build examples/blood-dotnet/interop.blood `
+  --blood $frontend `
+  --entry dotnet_interop.execute `
+  -o host/Interop.dll</code></pre>
+            </div>
+            <div class="code-panel">
+              <div class="code-panel__bar">
+                <span>host/Program.cs</span>
+                <span>C#</span>
+              </div>
+              <pre><code class="language-csharp"><span class="keyword">using</span> System;
+
+<span class="keyword">return</span> Blood.Generated.Program.<span class="symbol">execute</span>(
+    Math.Abs,
+    n =&gt; Console.WriteLine(<span class="literal">$"Total = {n}"</span>)
+);</code></pre>
+            </div>
+          </div>
+          <p class="example-note">
+            The build creates <code>host/</code>. Save the C# code as <code>host/Program.cs</code>
+            and the project below as <code>host/Host.csproj</code> beside <code>Interop.dll</code>.
+            Run the host from the repository root.
+          </p>
+          <div class="example-grid">
+            <details class="code-panel">
+              <summary>host/Host.csproj</summary>
+              <pre><code class="language-xml">&lt;Project Sdk="Microsoft.NET.Sdk"&gt;
+  &lt;PropertyGroup&gt;
+    &lt;OutputType&gt;Exe&lt;/OutputType&gt;
+    &lt;TargetFramework&gt;net10.0&lt;/TargetFramework&gt;
+  &lt;/PropertyGroup&gt;
+  &lt;ItemGroup&gt;
+    &lt;Reference Include="Interop"&gt;
+      &lt;HintPath&gt;Interop.dll&lt;/HintPath&gt;
+    &lt;/Reference&gt;
+  &lt;/ItemGroup&gt;
+&lt;/Project&gt;</code></pre>
+            </details>
+            <div class="code-panel">
+              <div class="code-panel__bar">
+                <span>Run the host</span>
+                <span>PowerShell</span>
+              </div>
+              <pre><code class="language-powershell">dotnet run --project host/Host.csproj</code></pre>
+              <div class="output">Program output <samp>Total = 42</samp></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="band band--paper" id="pipeline">
         <div class="shell">
           <div class="section-head">
@@ -111,7 +273,7 @@
           <div class="split">
             <div class="split__copy">
               <p class="eyebrow eyebrow--dark">What lands on disk</p>
-              <h3>Ordinary managed metadata, not generated C#.</h3>
+              <h3>Inside the generated DLL</h3>
               <p>
                 Functions become static methods on <code>Blood.Generated.Program</code>.
                 Structs and enums become CLR value types with explicit tag and payload
@@ -119,24 +281,23 @@
                 and a C# project can reference directly.
               </p>
               <p>
-                Because Blood's derive definitions execute in the native frontend, a
-                program using <code>@derive</code> reaches the emitter only after the
-                generated implementations already exist in checked BIR.
+                In <a href="#examples">the Blood example</a>, <code>absolute(-20)</code>
+                returns 20. The emitted CIL loads that value and 22, then
+                <code>add.ovf</code> adds them with a signed overflow check.
               </p>
             </div>
-            <div class="code-panel" aria-label="Example compile command">
+            <div class="code-panel" aria-label="Excerpt from the compiled execute method">
               <div class="code-panel__bar">
-                <span>terminal</span>
-                <span>PowerShell</span>
+                <span>Interop.dll / execute</span>
+                <span>CIL excerpt</span>
               </div>
-              <pre><code><span class="prompt">$</span> blood-dotnet build hello.blood `
-    --blood .tools/blood-frontend.exe `
-    -o out/hello.dll
-
-built hello.dll (4 functions from checked Blood BIR)
-
-<span class="prompt">$</span> dotnet out/hello.dll
-hello from hello</code></pre>
+              <pre><code>IL_0034: stloc V_5
+IL_0038: ldc.i4 22
+IL_003d: stloc V_6
+IL_0041: ldloc V_5
+IL_0045: ldloc V_6
+IL_0049: <span class="symbol">add.ovf</span>
+IL_004a: stloc V_7</code></pre>
             </div>
           </div>
         </div>
@@ -192,67 +353,79 @@ hello from hello</code></pre>
       <section class="band band--paper" id="use">
         <div class="shell">
           <div class="section-head">
-            <p class="eyebrow eyebrow--dark">Build and run</p>
-            <h2>From Blood source to a CLR process.</h2>
+            <p class="eyebrow eyebrow--dark">Setup &nbsp; / &nbsp; PowerShell 7 on Windows</p>
+            <h2>Build the compiler and run hello.</h2>
             <p class="section-lede">
-              You need the .NET 10 SDK and a Blood compiler built from the same
-              checkout as the frontend extension. Windows uses <code>.exe</code>;
-              Linux and macOS omit it.
+              Start with Git, the .NET 10 SDK,
+              <a href="https://github.com/anomalyco/blood/releases/tag/v0.0.25">Blood v0.0.25</a>
+              on your PATH and the
+              <a href="https://github.com/Kukks/blood-dotnet/blob/main/docs/windows-bootstrap.md#what-you-need">native build tools</a>.
+              Run these steps in one PowerShell session. The examples use
+              <code>$compiler</code> and <code>$frontend</code> from step 3.
             </p>
           </div>
 
           <div class="steps">
             <article class="step">
-              <div class="step__label">1. Build the managed editor</div>
-              <pre><code>dotnet build tools/blood-dotnet/Blood.Dotnet.csproj -c Release</code></pre>
+              <div class="step__label">1. Clone the repository</div>
+              <pre><code>git clone -c core.autocrlf=false `
+  https://github.com/Kukks/blood-dotnet.git
+cd blood-dotnet</code></pre>
             </article>
             <article class="step">
-              <div class="step__label">2. Build the Blood frontend extension</div>
-              <pre><code>blood load --stage-only .
-blood build --dev blood.drive.dotnet_main -o .tools/blood-frontend.exe</code></pre>
+              <div class="step__label">2. Build the emitter and the Blood frontend</div>
+              <pre><code>dotnet build tools/blood-dotnet/Blood.Dotnet.csproj `
+  -c Release
+blood load --stage-only .
+blood build --dev blood.drive.dotnet_main `
+  -o blood-frontend.exe</code></pre>
             </article>
             <article class="step">
-              <div class="step__label">3. Run the checked self-test</div>
-              <pre><code>tools/blood-dotnet/bin/Release/net10.0/blood-dotnet.exe selftest `
-  --blood .tools/blood-frontend.exe</code></pre>
+              <div class="step__label">3. Set the paths and run the six self-tests</div>
+              <pre><code>$bin = "./tools/blood-dotnet/bin/Release/net10.0"
+$compiler = "$bin/blood-dotnet.exe"
+$frontend = "./blood-frontend.exe"
+&amp; $compiler selftest --blood $frontend</code></pre>
             </article>
             <article class="step">
-              <div class="step__label">4. Compile and run a Blood program</div>
-              <pre><code>tools/blood-dotnet/bin/Release/net10.0/blood-dotnet.exe build `
+              <div class="step__label">4. Run the included hello program</div>
+              <pre><code>&amp; $compiler build `
   tools/blood-dotnet/tests/integration/hello.blood `
-  --blood .tools/blood-frontend.exe -o out/hello.dll
+  --blood $frontend -o out/hello.dll
 dotnet out/hello.dll</code></pre>
             </article>
           </div>
 
           <div class="interop">
             <div class="interop__copy">
-              <p class="eyebrow eyebrow--dark">Managed interop today</p>
-              <h3>Pass .NET methods into checked Blood functions.</h3>
+              <p class="eyebrow eyebrow--dark">Your first program</p>
+              <h3>What runs in hello.dll?</h3>
               <p>
-                Bind a static .NET method to a Blood function parameter by name.
-                Use <code>--reference</code> when the method lives in another
-                assembly. Blood validates the callback type; the bound implementation
-                is trusted code and runs outside Blood's capability system.
+                Blood's <code>main</code> declares its output capability with
+                <code>needs</code>. The <code>?</code> propagates any write failure.
+                Keep <code>Blood.Runtime.dll</code> and <code>hello.runtimeconfig.json</code>
+                beside the generated application.
               </p>
-              <p class="callout">
-                Direct <code>System.*</code> source calls are still a known gap in the
-                native-frontend path. The earlier standalone compiler had a wider
-                direct-call prototype; it is not used by this build.
+              <p class="example-links">
+                <a href="#examples">Try the .NET bindings ↑</a>
+                <a href="#host">Build the C# host ↑</a>
               </p>
             </div>
-            <div class="code-panel code-panel--dark">
+            <div class="code-panel">
               <div class="code-panel__bar">
-                <span>blood-dotnet</span>
-                <span>delegates</span>
+                <a href="https://github.com/Kukks/blood-dotnet/blob/main/tools/blood-dotnet/tests/integration/hello.blood">hello.blood ↗</a>
+                <span>Blood</span>
               </div>
-              <pre><code><span class="prompt">$</span> blood-dotnet run examples/blood-dotnet/interop.blood `
-    --blood .tools/blood-frontend.exe `
-    --entry dotnet_interop.execute `
-    --bind absolute=System.Math.Abs `
-    --bind print_number=System.Console.WriteLine
+              <pre><code class="language-blood"><span class="keyword">namespace</span> hello
 
-42</code></pre>
+<span class="keyword">pub fn</span> <span class="symbol">greet</span>() -&gt; str {
+    <span class="literal">"hello from hello\n"</span>
+}
+
+<span class="keyword">pub fn</span> <span class="symbol">main</span>() <span class="keyword">needs</span> { std.sys.Stdio } <span class="keyword">fails</span> { std.sys.IoError } {
+    std.sys.Stdio.write_out(greet())?
+}</code></pre>
+              <div class="output">Program output <samp>hello from hello</samp></div>
             </div>
           </div>
         </div>
@@ -339,5 +512,30 @@ dotnet out/hello.dll</code></pre>
         </div>
       </div>
     </footer>
+    <script>
+      if (navigator.clipboard?.writeText) {
+        for (const code of document.querySelectorAll("pre code")) {
+          const panel = code.closest(".code-panel, .step");
+          const bar = panel.querySelector(".code-panel__bar, .step__label") || panel;
+          const button = document.createElement("button");
+          button.className = "copy";
+          button.textContent = "Copy";
+          button.setAttribute("aria-live", "polite");
+          let reset;
+          button.addEventListener("click", async () => {
+            clearTimeout(reset);
+            try {
+              await navigator.clipboard.writeText(code.textContent);
+              button.textContent = "Copied";
+            } catch {
+              window.getSelection().selectAllChildren(code);
+              button.textContent = "Selected";
+            }
+            reset = setTimeout(() => { button.textContent = "Copy"; }, 2000);
+          });
+          bar.append(button);
+        }
+      }
+    </script>
   </body>
 </html>
